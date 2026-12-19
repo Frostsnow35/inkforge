@@ -1,0 +1,51 @@
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 .env 中设置}
+      MYSQL_DATABASE: inkforge
+      MYSQL_USER: inkforge
+      MYSQL_PASSWORD: ${INKFORGE_DB_PWD:?请在 .env 中设置}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    restart: unless-stopped
+
+  backend:
+    image: ghcr.io/frostsnow35/inkforge-backend:latest
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/inkforge?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: inkforge
+      SPRING_DATASOURCE_PASSWORD: ${INKFORGE_DB_PWD}
+      INKFORGE_SECURITY_KEY_FILE: /app/data/secret.key
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - inkforge-data:/app/data
+    restart: unless-stopped
+
+  frontend:
+    image: ghcr.io/frostsnow35/inkforge-frontend:latest
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?请在 .env 中设置}
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  inkforge-data:
+  caddy-data:
+  caddy-config:
