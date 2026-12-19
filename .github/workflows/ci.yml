@@ -30,9 +30,9 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
-      - name: 测试（Flyway 建表 + 77 用例）
+      - name: 测试（确定性子集；真实 LLM 集成测试需 Provider 密钥，本地跑）
         working-directory: inkforge-server
-        run: mvn -q test
+        run: mvn -q test -Dtest='!*IntegrationTest,!EvaluationSuiteTest'
 
   frontend:
     runs-on: ubuntu-latest
