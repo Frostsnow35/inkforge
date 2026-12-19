@@ -2,7 +2,9 @@
 
 ![Java](https://img.shields.io/badge/Java-17-orange) ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-brightgreen) ![Spring AI](https://img.shields.io/badge/Spring%20AI-1.0-blue) ![Vue](https://img.shields.io/badge/Vue-3-42b883) ![MySQL](https://img.shields.io/badge/MySQL-8-4479a1) ![Tests](https://img.shields.io/badge/tests-77%20passing-success)
 
-**面向小红书技术内容创作者的多 Agent 内容流水线工作室**：选题策划 → 写手 → 编辑部审稿 → 改稿 → 终审 → 发布 → 复盘，叠加个人风格库与账号数据记忆，越用越懂你的赛道。
+**一个帮你把技术学习笔记变成小红书爆款笔记的 AI 写作工作室。**
+
+上传你的笔记让 AI 学会你的文风，输入一个关键词，收获一篇选题、成稿、配好标签、可以直接发布的小红书笔记。发布后的阅读、点赞、收藏数据回流给 AI，持续优化下一篇文章。
 
 ## 流水线一览
 
@@ -18,28 +20,52 @@ flowchart LR
     S -.->|结论沉淀| T
 ```
 
-五个 Agent 各司其职：**选题策划**生成四要素选题清单；**写手**按个人风格库注入产出带 emoji 的小红书体；**编辑部**跑 9 条审稿规则链（4 确定性 + 4 LLM + 条件规则）；**改稿**按审稿建议逐条修订；**复盘**输出四段固定结构报告并沉淀可复用结论。
+## 核心功能
 
-## 核心特性
+### ✍️ AI 写稿
 
-- **多 Agent 流水线**：写手（自检重试）、编辑部（9 条审稿规则链）、改稿（报告驱动）、选题策划，执行骨架与容错横切逻辑共享
-- **模型分级与多 Provider**：写作/审稿/向量化分档配置，DeepSeek / 智谱 / 通义运行时切换（API Key AES-256-GCM 加密入库）
-- **风格库 RAG**：笔记上传 → 分块 → 智谱 embedding-3 向量化 → MySQL 自研余弦检索（2048 维）→ 写作与审稿双路注入
-- **记忆系统双实现**：`MemoryPort` 端口抽象 + Default / Handwritten 双内核，`inkforge.memory.kernel` 一键切换（M5 手写内核回归验证）
-- **流水线编排双实现**：`OrchestratorPort` 端口抽象 + 中断恢复语义（跳过 DONE 步骤，零重复 Token）
-- **容错与降级**：指数退避重试、调用超时、备用 Provider 自动降级并标注、任务槽排队可见
-- **用量账本**：每次调用 token/耗时/成本落库，月度预算双档警戒横幅
-- **版本与回收站**：不可变版本历史 + 乐观锁自动保存 + 30 天回收站自动清理
-- **Dashboard**：发布效果趋势 / 选题表现排行 / Token 成本趋势（ECharts）
+输入一句话选题指令，写手 Agent 自动产出标题、正文与标签齐备的小红书笔记：emoji 密度、口语化表达、钩子开头到互动引导的小红书体裁全部到位。生成后自动解析自检，产出直接写入稿件并保存为版本。
+
+### 🔍 AI 审稿
+
+编辑部 Agent 从九个维度审稿：emoji 密度、篇幅、标签合规、平台违禁词、技术事实性、口语化程度、标题钩子强度、标签相关性、风格一致性。每条结论都附原文位置与具体修改建议，一眼知道改哪里。
+
+### 💬 对话式改稿
+
+和改稿 Agent 多轮对话：「把第二段改口语一点」「这句太书面了」——AI 按段落精准定位修改，候选稿确认前稿件内容不变，确认后自动保存为新版本。
+
+### 📚 选题库
+
+输入赛道关键词与热点素材，生成目标人群、内容角度、差异化建议齐备的选题清单。选中的选题一键采纳创建稿件，选题与稿件双向关联、进度全程可查。
+
+### 🎨 个人风格库
+
+上传你的代表作与学习笔记，AI 学习你的句式、语气与用词习惯，写作与审稿时自动注入个人风格——每篇笔记都像你亲手写的。
+
+### 📊 发布数据与复盘
+
+录入发布后的阅读、点赞、收藏、评论、涨粉数据，复盘 Agent 自动对比历史均值，输出表现概览、亮点归因、不足归因与下次建议。有价值的结论一键沉淀为写作记忆，越写越懂你的赛道。
+
+### 📈 数据看板
+
+发布效果趋势、选题表现排行、Token 成本曲线，ECharts 可视化一目了然。
+
+### 🧠 越用越懂你
+
+写作偏好、采纳决策、复盘结论持续沉淀为长期记忆，写作与审稿时自动注入——用的越久，AI 越懂你的赛道和读者。
 
 ## 技术栈
 
-| 层 | 选型 |
-| --- | --- |
-| 前端 | Vue 3 · Naive UI · Pinia · SSE 双通道（fetch-event-source） · ECharts |
-| 后端 | Spring Boot 3 · Spring AI 1.0（ChatClient/Advisor/Tool Calling） |
-| 数据 | MySQL 8 · Spring Data JPA · Flyway |
-| Agent | 策略模式多 Provider · 责任链审稿 · 模板方法执行骨架 · 端口接缝（MemoryPort / OrchestratorPort / InkVectorStore） |
+Vue 3
+Naive UI
+Pinia
+ECharts
+Spring Boot 3
+Spring AI 1.0
+Spring Data JPA
+Flyway
+MySQL 8
+Docker Compose
 
 ## 快速启动
 
@@ -95,5 +121,6 @@ docker compose up -d --build
 ## 文档
 
 - [docs/architecture.md](docs/architecture.md) — 架构与设计决策（六大设计模式落点、Agent 执行链、端口接缝）
-- [docs/development.md](docs/development.md) — 开发指南（测试体系、验收流程规范、已知坑清单）
+- [docs/development.md](docs/development.md) — 开发指南（测试体系、验收流程规范、经验清单）
+- [docs/acceptance-m5-manual.md](docs/acceptance-m5-manual.md) — 双内核切换人工验收清单
 - `specs/inkforge/` — SDD 规范：需求（EARS）/ 设计 / 任务拆分 / 里程碑验收存档
