@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 墨坊 InkForge 日志配置（NFR-8 可追溯日志骨架） -->
+<!-- NFR-7 说明：日志脱敏不依赖 logback 自定义转换器（实测 %mask 转换器在本版本
+     组合下引发 %n 字面化 / 占位符退化等系列问题），防线前移至代码层——
+     SecurityKeyManager 与 F 域接口永不打印完整 Key（见 M0-5/M0-7），响应仅含 apiKeyTail。 -->
+<configuration>
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <charset>UTF-8</charset>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <!-- 业务操作日志文件（NFR-8；M1-5 OperationLogListener 以 BIZ_LOG logger 接入） -->
+    <appender name="BIZLOG" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <file>logs/inkforge-biz.log</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.TimeBasedRollingPolicy">
+            <fileNamePattern>logs/inkforge-biz.%d{yyyy-MM-dd}.log</fileNamePattern>
+            <maxHistory>30</maxHistory>
+        </rollingPolicy>
+        <encoder>
+            <charset>UTF-8</charset>
+            <pattern>%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <logger name="BIZ_LOG" level="INFO" additivity="false">
+        <appender-ref ref="BIZLOG"/>
+    </logger>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

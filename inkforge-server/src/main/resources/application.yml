@@ -1,0 +1,117 @@
+spring:
+  application:
+    name: inkforge
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/inkforge?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: inkforge
+    # 密码经环境变量注入，不写入本文件（任务 M0-3 安全约定 / NFR-7）
+    password: ${INKFORGE_DB_PWD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      # 表结构一律由 Flyway 管理（NFR-10），JPA 只做校验
+      ddl-auto: validate
+
+  flyway:
+    enabled: true
+    # 设计约定迁移脚本位于 infra/migration（非默认 db/migration）
+    locations: classpath:infra/migration
+
+  # Spring AI 自动配置强制要求 spring.ai.openai.api-key（M0-1 阶段无 Key），
+  # 且设计上 Key 由 DB 运行时读取、ChatClientFactory 装配（M0-6/M0-8 落地），
+  # 故此处排除 OpenAI 自动配置；任务 M0-6 接入真实 Provider 时按需恢复。
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiChatAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiEmbeddingAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioSpeechAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioTranscriptionAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiImageAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiModerationAutoConfiguration
+
+server:
+  port: 8080
+
+springdoc:
+  enabled: false
+
+# ============================================================
+# 墨坊 InkForge 应用配置（设计 9.1 分层：yml=种子/默认值；
+# Provider 配置、模型分级、预算等运行时配置以数据库为准，UI 修改即时生效）
+# ============================================================
+inkforge:
+  llm:
+    # 首启种子，实际以 t_llm_provider_config 为准；API Key 一律不进 yml（NFR-7）
+    active-provider-seed: DEEPSEEK
+    providers:
+      - type: DEEPSEEK
+        base-url: https://api.deepseek.com
+        models: [deepseek-chat, deepseek-reasoner]
+      - type: ZHIPU
+        base-url: https://open.bigmodel.cn/api/paas
+        models: [glm-4-plus, glm-4-flash, embedding-3]
+      - type: DASHSCOPE
+        base-url: https://dashscope.aliyuncs.com/compatible-mode
+        models: [qwen-plus, qwen-turbo]
+
+  # F-4 模型分级种子（落库后以库为准；与 M0-3 V1 种子一致）
+  model-seeds:
+    WRITER:   { provider: DEEPSEEK, model: deepseek-chat }
+    EDITOR:   { provider: ZHIPU,    model: glm-4-flash }
+    PLANNER:  { provider: DEEPSEEK, model: deepseek-chat }
+    RETRO:    { provider: DEEPSEEK, model: deepseek-chat }
+    REVISE:   { provider: DEEPSEEK, model: deepseek-chat }
+    EMBEDDING: { provider: ZHIPU,   model: embedding-3 }
+
+  # 审稿阈值【拍板#3】全部可调；界面只读展示，修改后重启生效（设计 9.3）
+  review:
+    emoji-per-100-chars: { min: 1, max: 3 }
+    title-max-length: 20
+    body-max-length: 1000
+    tag-count: { min: 3, max: 8 }
+    tag-content-overlap-min: 1
+    title-hook-score-min: 60
+    platform-keyword-file: classpath:review/banned-words.txt
+    parallel-llm-rules: 1
+
+  # H-3 预算【拍板#7】（t_app_config 运行时可覆盖）
+  budget:
+    monthly-limit-yuan: 50
+    warn-percent-1: 80
+    warn-percent-2: 100
+
+  timeout:
+    llm-call-seconds: 60       # H-7 单次调用超时
+    review-chain-seconds: 60   # NFR-4 审稿全流程上限
+
+  retry:
+    max-attempts: 3            # F-5
+    backoff-initial-ms: 1000
+    backoff-multiplier: 2.0
+
+  agent:
+    max-concurrent: 2          # NFR-5 任务槽
+    queue-visible: true
+
+  memory:
+    short-term-window-rounds: 10   # E-3
+    long-term-top-k: 5             # E-5
+
+  rag:
+    chunk-size: 500            # C-2 分块
+    chunk-overlap: 80
+    top-k: 5
+    min-score: 0.35            # 余弦阈值，低于视为未命中（C-7）
+
+  cache:
+    enabled: true              # H-4
+    ttl-days: 30
+
+  autosave:
+    interval-ms: 2000          # A-3（t_app_config 运行时可覆盖）
+
+  security:
+    key-file: ~/.inkforge/secret.key   # NFR-7 AES 主密钥（M0-5 SecurityKeyManager 使用）

@@ -1,0 +1,32 @@
+# ---- 密钥与本地环境（绝不入库）----
+.inkforge/
+*.key
+.env
+*.env
+
+# ---- 构建产物 ----
+target/
+node_modules/
+dist/
+logs/
+
+# ---- IDE ----
+.idea/
+*.iml
+.vscode/
+.codeartsdoer/
+
+# ---- OS ----
+.DS_Store
+Thumbs.db
+
+# ---- Java ----
+*.class
+*.jar
+!mvnw
+!mvnw.cmd
+
+# ---- 日志与临时 ----
+*.log
+*.tmp
+surefire-reports/
