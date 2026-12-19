@@ -75,6 +75,23 @@ npm install && npm run dev
 
 **55 个任务 · 77 个测试全绿 · 六份端到端验收存档**。
 
+## 部署（Docker Compose 一键启动）
+
+```bash
+# 1. 准备 .env（与 docker-compose.yml 同目录）
+cat > .env <<'EOF'
+MYSQL_ROOT_PASSWORD=<自定义 root 密码>
+INKFORGE_DB_PWD=<自定义应用密码>
+EOF
+
+# 2. 构建并启动（MySQL + 后端 + 前端三容器，首次自动建表）
+docker compose up -d --build
+
+# 3. 打开 http://localhost → 设置页配置 Provider
+```
+
+> 数据持久化：MySQL 数据卷 `mysql-data`、AES 主密钥卷 `inkforge-data`；SSE 已在 Nginx 层关闭缓冲。
+
 ## 文档
 
 - [docs/architecture.md](docs/architecture.md) — 架构与设计决策（六大设计模式落点、Agent 执行链、端口接缝）

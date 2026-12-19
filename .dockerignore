@@ -1,0 +1,16 @@
+# 构建上下文排除（加速构建 + 防敏感文件进镜像层）
+.git
+.inkforge
+.codeartsdoer
+.security
+.arts
+node_modules
+dist
+target
+logs
+*.log
+.env
+*.key
+Dockerfile
+docker-compose.yml
+.github
