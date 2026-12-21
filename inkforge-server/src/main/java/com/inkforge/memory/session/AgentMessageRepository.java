@@ -14,4 +14,7 @@ public interface AgentMessageRepository extends JpaRepository<AgentMessage, Long
     Optional<AgentMessage> findFirstBySessionIdOrderBySeqNoDesc(Long sessionId);
 
     long countBySessionId(Long sessionId);
+
+    /** 自动偏好学习：取最近若干条指定角色的消息 */
+    List<AgentMessage> findTop200ByRoleOrderByIdDesc(String role);
 }

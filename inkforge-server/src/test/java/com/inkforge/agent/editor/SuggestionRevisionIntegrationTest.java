@@ -52,7 +52,7 @@ class SuggestionRevisionIntegrationTest {
     @Autowired
     private com.inkforge.llm.provider.ProviderManager providerManager;
 
-    /** 造一篇含错稿并完成审稿（→ TO_REVISE），供采纳建议改稿使用 */
+    /** 造一篇含错稿并完成审稿（→ FINAL_REVIEW），供采纳建议改稿使用 */
     private ManuscriptDtos.Detail createAndReview() {
         ManuscriptDtos.Detail created = manuscriptService.create(null);
         var detail = manuscriptService.detail(created.id());
@@ -85,7 +85,7 @@ class SuggestionRevisionIntegrationTest {
     void adoptSuggestionsProducesRevisionVersion() {
         ManuscriptDtos.Detail reviewed = createAndReview();
         assertThat(manuscriptService.detail(reviewed.id()).status())
-                .isEqualTo(ManuscriptStatus.TO_REVISE);
+                .isEqualTo(ManuscriptStatus.FINAL_REVIEW);
 
         var revision = revisionExecutor.adoptSuggestions(reviewed.id());
 

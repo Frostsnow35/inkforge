@@ -42,11 +42,60 @@ public class ProviderController {
     private final LlmProviderConfigRepository providerRepository;
     private final ModelConfigRepository modelConfigRepository;
     private final ProviderManager providerManager;
+    private final com.inkforge.llm.provider.ModelDiscoveryService modelDiscoveryService;
     private final LlmProviderRegistry registry;
     private final SecurityKeyManager securityKeyManager;
     private final AppConfigService appConfigService;
 
     // ---------------- Provider 管理（F-1/F-2/F-3） ----------------
+
+    @PostMapping("/providers/discover-models")
+    public R<ProviderDtos.ModelListResult> discoverModels(@RequestBody ProviderDtos.DiscoverRequest request) {
+        requireType(request.providerType());
+        String key = request.apiKey();
+        if ((key == null || key.isBlank()) && request.providerId() != null) {
+            key = providerManager.toSettings(providerManager.requireProvider(request.providerId())).apiKey();
+        }
+        requireApiKey(key);
+        return R.ok(modelDiscoveryService.discover(request.providerType(), request.baseUrl(), key.trim()));
+    }
+
+    @PostMapping("/providers/global")
+    @Transactional
+    public R<ProviderDtos.ProviderItem> saveGlobal(@RequestBody ProviderDtos.GlobalRequest request) {
+        requireType(request.provider().providerType());
+        if (request.modelName() == null || request.modelName().isBlank()) {
+            throw new BusinessException(ErrorCode.CONFIG_MISSING, "请选择模型");
+        }
+        boolean creating = request.providerId() == null;
+        if (creating) requireApiKey(request.provider().apiKey());
+        LlmProviderConfig cfg = creating ? new LlmProviderConfig() : providerManager.requireProvider(request.providerId());
+        applyUpsert(cfg, request.provider(), creating);
+        cfg.setModels(List.of(request.modelName().trim()));
+        cfg = providerRepository.save(cfg);
+        applyGlobal(cfg);
+        return R.ok(toItem(cfg));
+    }
+
+    private void applyGlobal(LlmProviderConfig cfg) {
+        if (cfg.getModels() == null || cfg.getModels().isEmpty() || cfg.getModels().get(0).isBlank()) {
+            throw new BusinessException(ErrorCode.CONFIG_MISSING, "请选择模型");
+        }
+        String model = cfg.getModels().get(0);
+        for (String task : List.of("PLANNER", "WRITER", "EDITOR", "REVISE", "RETRO")) {
+            ModelConfig slot = modelConfigRepository.findByTaskType(task).orElseGet(ModelConfig::new);
+            slot.setTaskType(task);
+            if (slot.getId() == null) {
+                slot.setUpdatedAt(Instant.now());
+                slot.setTemperature(new java.math.BigDecimal("0.7"));
+                slot.setMaxTokens(4096);
+            }
+            slot.setProviderId(cfg.getId());
+            slot.setModelName(model);
+            modelConfigRepository.save(slot);
+        }
+        providerManager.setActiveProviderId(cfg.getId());
+    }
 
     /** 新增 Provider：Key 立即加密入库，响应脱敏 */
     @PostMapping("/providers")
@@ -106,8 +155,9 @@ public class ProviderController {
 
     /** 切换当前 Provider（F-3）：不重启即时生效 */
     @PutMapping("/providers/active")
+    @Transactional
     public R<Long> setActive(@RequestBody ProviderDtos.ActiveRequest request) {
-        providerManager.setActiveProviderId(request.providerId());
+        applyGlobal(providerManager.requireProvider(request.providerId()));
         return R.ok(request.providerId());
     }
 

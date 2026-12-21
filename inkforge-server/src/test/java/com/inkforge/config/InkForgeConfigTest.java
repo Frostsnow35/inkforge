@@ -25,7 +25,6 @@ class InkForgeConfigTest {
     /** 以 yml 风格的属性源做内存绑定（不启动 Spring 上下文） */
     private InkForgeProperties bindFullProps() {
         Map<String, Object> props = new HashMap<>();
-        props.put("inkforge.llm.active-provider-seed", "DEEPSEEK");
         props.put("inkforge.security.key-file", "~/.inkforge/secret.key");
         props.put("inkforge.review.emoji-per-100-chars.min", 1);
         props.put("inkforge.review.emoji-per-100-chars.max", 3);
@@ -39,10 +38,6 @@ class InkForgeConfigTest {
         props.put("inkforge.budget.monthly-limit-yuan", 50);
         props.put("inkforge.budget.warn-percent-1", 80);
         props.put("inkforge.budget.warn-percent-2", 100);
-        for (String task : new String[]{"WRITER", "EDITOR", "PLANNER", "RETRO", "REVISE", "EMBEDDING"}) {
-            props.put("inkforge.model-seeds." + task + ".provider", "DEEPSEEK");
-            props.put("inkforge.model-seeds." + task + ".model", "deepseek-chat");
-        }
         props.put("inkforge.agent.max-concurrent", 2);
         props.put("inkforge.rag.chunk-size", 500);
         props.put("inkforge.rag.chunk-overlap", 80);
@@ -68,6 +63,15 @@ class InkForgeConfigTest {
         assertEquals(8, props.getReview().getTagCount().getMax());
         assertEquals(60, props.getReview().getTitleHookScoreMin());
         assertEquals(1, props.getReview().getParallelLlmRules());
+    }
+
+    @Test
+    void startsWithoutPresetProvidersOrModels() {
+        InkForgeProperties props = bindFullProps();
+        props.verify();
+        assertTrue(props.getModelSeeds().isEmpty());
+        assertTrue(props.getLlm().getProviders().isEmpty());
+        assertEquals(null, props.getLlm().getActiveProviderSeed());
     }
 
     /** 验收（b）：缺 key-file 启动失败并输出明确中文提示 */

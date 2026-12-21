@@ -29,7 +29,7 @@ public class FactualityRule extends AbstractLlmRule {
     @Override
     protected String rulePrompt(ReviewContext ctx) {
         return """
-                审查以下小红书技术笔记的技术事实性。逐句核对技术表述是否存在错误或幻觉
+                只关注文中可核实的事实陈述，不质疑作者的感受、比喻和个人偏好。没有此类陈述时写 PASS。留意具体信息是否有误
                 （版本号错误、API 名称错误、概念混淆、不存在的特性等）。
 
                 输出格式（严格遵守）：

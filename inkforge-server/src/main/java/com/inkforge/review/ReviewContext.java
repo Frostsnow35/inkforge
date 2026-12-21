@@ -23,6 +23,7 @@ public class ReviewContext {
         public static final String FAILED = "FAILED";
     }
 
+    private final String brief;
     private final String title;
     private final String content;
     private final List<String> tags;
@@ -37,6 +38,12 @@ public class ReviewContext {
 
     public ReviewContext(String title, String content, List<String> tags,
                          InkForgeProperties.Review rules, Consumer<RuleResult> resultListener) {
+        this(title, content, tags, rules, "", resultListener);
+    }
+
+    public ReviewContext(String title, String content, List<String> tags, InkForgeProperties.Review rules,
+                         String brief, Consumer<RuleResult> resultListener) {
+        this.brief = brief == null ? "" : brief;
         this.title = title == null ? "" : title;
         this.content = content == null ? "" : content;
         this.tags = tags == null ? List.of() : tags;

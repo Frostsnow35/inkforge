@@ -49,7 +49,10 @@ export const useManuscriptStore = defineStore('manuscript', {
     },
 
     async patchStatus() {
-      if (this.current) await this.load(this.current.id)
+      const item = this.current
+      if (!item) return
+      const latest = await manuscriptApi.detail(item.id)
+      if (this.current === item) item.status = latest.status
     },
   },
 })

@@ -1,12 +1,41 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import * as echarts from 'echarts'
+import { onMounted, onUnmounted, ref } from 'vue'
+import * as echarts from 'echarts/core'
+import { BarChart, LineChart } from 'echarts/charts'
+import { TitleComponent, TooltipComponent, GridComponent, LegendComponent } from 'echarts/components'
+import { CanvasRenderer } from 'echarts/renderers'
 import { apiGet } from '../api/http'
+import InkIcon from '../components/icons/InkIcon.vue'
+import EmptyState from '../components/common/EmptyState.vue'
+
+echarts.use([BarChart, LineChart, TitleComponent, TooltipComponent, GridComponent, LegendComponent, CanvasRenderer])
+
+/** 图表统一配色：与墨坊设计系统一致 */
+const chartBase = {
+  color: ['#356a72', '#d99a3e', '#5d8a68', '#b84a3f', '#8a979a'],
+  backgroundColor: 'transparent',
+  textStyle: { color: '#475569' },
+  grid: { left: 16, right: 24, top: 56, bottom: 16, containLabel: true },
+}
+
+/** 集中管理图表实例：窗口缩放时自适应，离开页面时释放 */
+const chartInstances: echarts.ECharts[] = []
+
+function mountChart(el: HTMLElement, option: echarts.EChartsCoreOption) {
+  const instance = echarts.init(el)
+  instance.setOption(option)
+  chartInstances.push(instance)
+}
+
+function onResize() {
+  chartInstances.forEach(chart => chart.resize())
+}
 
 const trendChart = ref<HTMLElement | null>(null)
 const rankChart = ref<HTMLElement | null>(null)
 const costChart = ref<HTMLElement | null>(null)
 const empty = ref(false)
+const failed = ref(false)
 
 async function load() {
   try {
@@ -26,8 +55,9 @@ async function load() {
     }
 
     if (trendChart.value) {
-      echarts.init(trendChart.value).setOption({
-        title: { text: '发布效果趋势', textStyle: { fontSize: 14 } },
+      mountChart(trendChart.value, {
+        ...chartBase,
+        title: { text: '发布效果趋势', textStyle: { fontSize: 17 } },
         tooltip: { trigger: 'axis' },
         xAxis: { type: 'category', data: trends.map(t => t.publishedAt.slice(5, 10)) },
         yAxis: { type: 'value' },
@@ -38,8 +68,9 @@ async function load() {
       })
     }
     if (rankChart.value && ranking.length) {
-      echarts.init(rankChart.value).setOption({
-        title: { text: '选题表现排行（互动加权分）', textStyle: { fontSize: 14 } },
+      mountChart(rankChart.value, {
+        ...chartBase,
+        title: { text: '选题表现排行（互动加权分）', textStyle: { fontSize: 17 } },
         tooltip: {},
         xAxis: { type: 'value' },
         yAxis: { type: 'category', data: ranking.map(r => r.topicName).reverse() },
@@ -47,8 +78,9 @@ async function load() {
       })
     }
     if (costChart.value && costs.length) {
-      echarts.init(costChart.value).setOption({
-        title: { text: 'Token 成本趋势（元）', textStyle: { fontSize: 14 } },
+      mountChart(costChart.value, {
+        ...chartBase,
+        title: { text: 'Token 成本趋势（元）', textStyle: { fontSize: 17 } },
         tooltip: { trigger: 'axis' },
         xAxis: { type: 'category', data: costs.map(c => c.date) },
         yAxis: { type: 'value' },
@@ -56,20 +88,41 @@ async function load() {
       })
     }
   } catch {
-    empty.value = true
+    failed.value = true
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  window.addEventListener('resize', onResize)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', onResize)
+  chartInstances.forEach(chart => chart.dispose())
+  chartInstances.length = 0
+})
 </script>
 
 <template>
   <div class="page">
-    <div v-if="empty" class="empty">暂无数据——发布稿件并录入数据后这里会出现图表</div>
-    <div v-show="!empty" class="grid">
-      <div ref="trendChart" class="chart" />
-      <div ref="rankChart" class="chart" />
-      <div ref="costChart" class="chart" />
+    <div class="ink-page-head">
+      <span class="ink-page-icon"><InkIcon name="dashboard" :size="24" /></span>
+      <div class="ink-page-text">
+        <span class="ink-page-title">数据复盘</span>
+
+      </div>
+    </div>
+
+    <EmptyState
+      v-if="empty || failed"
+      :title="failed ? '暂时无法读取发布数据' : '还没有发布数据'"
+
+    />
+    <div v-show="!empty && !failed" class="grid">
+      <div ref="trendChart" class="ink-card chart" />
+      <div ref="rankChart" class="ink-card chart" />
+      <div ref="costChart" class="ink-card chart" />
     </div>
   </div>
 </template>
@@ -87,10 +140,18 @@ onMounted(load)
 
 .chart {
   height: 320px;
-  background: #fff;
-  border: 1px solid #e9edf2;
-  border-radius: 12px;
-  padding: 12px;
+  border-radius: 14px;
+  padding: 14px 16px;
+  transition: box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.chart::before {
+  display: none;
+}
+
+.chart:hover {
+  border-color: #dbe4f2;
+  box-shadow: 0 6px 18px rgba(16, 24, 40, 0.08);
 }
 
 .empty {

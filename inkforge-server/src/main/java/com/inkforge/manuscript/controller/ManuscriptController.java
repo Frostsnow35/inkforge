@@ -1,5 +1,7 @@
 package com.inkforge.manuscript.controller;
 
+import com.inkforge.agent.editor.SuggestionRevisionExecutor.Draft;
+
 import com.inkforge.agent.core.AgentResult;
 import com.inkforge.agent.editor.EditorAgentExecutor;
 import com.inkforge.agent.editor.SuggestionRevisionExecutor;
@@ -83,7 +85,13 @@ public class ManuscriptController {
         return R.ok(manuscriptService.rejectFinalReview(id));
     }
 
-    /** 采纳建议改稿（B-7，任务 M1-12）：按最新审稿报告逐条修订 → AGENT_REVISE 新版本 */
+    public record PreviewRequest(Draft draft, String direction) {}
+
+    @PostMapping("/{id}/revision-preview")
+    public R<Draft> preview(@PathVariable Long id, @RequestBody PreviewRequest request) {
+        return R.ok(revisionExecutor.preview(id, request.draft(), request.direction()));
+    }
+
     @PostMapping("/{id}/adopt-suggestions")
     public R<com.inkforge.agent.editor.SuggestionRevisionExecutor.RevisionResult>
             adoptSuggestions(@PathVariable Long id) {

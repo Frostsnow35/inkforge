@@ -65,13 +65,59 @@ public class SuggestionRevisionExecutor extends AbstractAgentExecutor {
         this.properties = properties;
     }
 
+    public record Draft(String title, String content, List<String> tags) {}
+
+    /** 只返回候选稿；作者确认前不写入稿件或版本。 */
+    public Draft preview(Long id, Draft draft, String direction) {
+        if (draft == null || draft.content() == null || draft.content().isBlank()
+                || direction == null || direction.isBlank() || draft.tags() == null) {
+            throw new BusinessException(ErrorCode.PARAM_INVALID, "请填写正文和改稿方向");
+        }
+        manuscriptRepository.findByIdAndDeletedAtIsNull(id)
+                .orElseThrow(() -> new BusinessException(ErrorCode.MANUSCRIPT_NOT_FOUND, "稿件不存在"));
+        String prompt = """
+                【稿件全文】
+                【标题】%s
+                %s
+                【标签】%s
+                【作者本轮要求】%s
+                请按【标题】、正文、【标签】格式返回完整候选稿，不加解释。
+                """.formatted(draft.title(), draft.content(), String.join(" ", draft.tags()), direction);
+        // 预览不绑定可写稿件：通用执行器在模型失败时会回滚关联稿件的快照。
+        var result = executeRun(new AgentRunRequest(SuggestionRevisionDefinition.TASK_TYPE, prompt, null));
+        Draft candidate = parsePreview(result.content());
+        if (com.inkforge.agent.writer.WritingLength.sufficient(candidate.content())) return candidate;
+        var retry = executeRun(new AgentRunRequest(SuggestionRevisionDefinition.TASK_TYPE,
+                prompt + "\n这版正文仅" + com.inkforge.agent.writer.WritingLength.count(candidate.content())
+                        + "字。请保留作者意图和局部修改要求，适度展开指定部分。"
+                        + com.inkforge.agent.writer.WritingLength.GUIDANCE, null));
+        candidate = parsePreview(retry.content());
+        com.inkforge.agent.writer.WritingLength.require(candidate.content());
+        return candidate;
+    }
+
+    static Draft parsePreview(String raw) {
+        // 保留作者的空行、缩进和正文里的“标题：”等原句，不使用写手的格式清洗。
+        String text = raw == null ? "" : raw.strip().replace("\r\n", "\n");
+        int first = text.indexOf('\n');
+        int last = text.lastIndexOf("\n【标签】");
+        if (!text.startsWith("【标题】") || first <= 4 || last <= first
+                || text.substring(4, first).isBlank() || text.substring(first + 1, last).isBlank()
+                || text.substring(last + 5).contains("\n")) {
+            throw new BusinessException(ErrorCode.LLM_CALL_FAILED, "候选稿不完整，请换个说法再试");
+        }
+        String tags = text.substring(last + 5).strip();
+        return new Draft(text.substring(4, first).strip(), text.substring(first + 1, last),
+                tags.isEmpty() ? List.of() : List.of(tags.split("\\s+")));
+    }
+
     /** 改稿执行结果 */
     public record RevisionResult(Long runId, Long manuscriptId, Long versionId,
                                  int versionNo, List<String> appliedViolations) {
     }
 
     /**
-     * 采纳建议改稿（B-7）：按最新审稿报告逐条修订 → 写稿件 + AGENT_REVISE 版本。
+     * 采纳建议改稿（B-7）：参考最新建议修订 → 写稿件 + AGENT_REVISE 版本。
      *
      * @throws BusinessException 无审稿报告（20003）或改稿输出无结构（20001）
      */
@@ -92,7 +138,7 @@ public class SuggestionRevisionExecutor extends AbstractAgentExecutor {
                 %s
                 【标签】%s
 
-                要求：逐条落实建议；保持未提及部分原样；输出格式与输入完全一致。
+                要求：酌情采用与原意相符的建议；保持未提及部分原样；输出格式与输入完全一致。
                 """.formatted(reportSuggestions,
                 manuscript.getTitle(),
                 manuscript.getContent() == null ? "" : manuscript.getContent(),
@@ -106,6 +152,7 @@ public class SuggestionRevisionExecutor extends AbstractAgentExecutor {
                 throw new BusinessException(ErrorCode.LLM_CALL_FAILED,
                         "改稿输出缺少规定格式（无【标题】/【标签】结构）");
             }
+            com.inkforge.agent.writer.WritingLength.require(parsed.body());
             // 改稿产出写入稿件 + AGENT_REVISE 版本（violations 人工兜底，审稿链会再次把关）
             manuscript.setTitle(parsed.title());
             manuscript.setContent(parsed.body());
@@ -128,7 +175,7 @@ public class SuggestionRevisionExecutor extends AbstractAgentExecutor {
     @Override
     protected void afterCall(AgentRunRequest request, AgentRun run,
                              FaultToleranceExecutor.ExecutionResult<String> execution) {
-        if (!SuggestionRevisionDefinition.TASK_TYPE.equals(request.taskType())) {
+        if (request.manuscriptId() == null || !SuggestionRevisionDefinition.TASK_TYPE.equals(request.taskType())) {
             return;
         }
         lastParse.set(ArticleParser.parse(execution.value(), properties.getReview()));

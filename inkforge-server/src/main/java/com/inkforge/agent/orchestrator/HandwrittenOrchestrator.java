@@ -82,6 +82,22 @@ public class HandwrittenOrchestrator implements OrchestratorPort {
     }
 
     @Override
+    public void retryLastStep(Long runId) {
+        defaultDelegate.retryLastStep(runId);
+    }
+
+    @Override
+    public void terminate(Long runId) {
+        interruptFlags.computeIfAbsent(runId, k -> new AtomicBoolean(false)).set(true);
+        defaultDelegate.terminate(runId);
+    }
+
+    @Override
+    public void continueFromStep(Long runId, Integer stepOrder, String content) {
+        defaultDelegate.continueFromStep(runId, stepOrder, content);
+    }
+
+    @Override
     public PipelineRun status(Long runId) {
         return runRepository.findById(runId)
                 .orElseThrow(() -> new IllegalArgumentException("run 不存在：id=" + runId));

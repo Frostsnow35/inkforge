@@ -40,6 +40,7 @@ public class LongTermMemoryService {
         float[] queryVector = tryEmbed(query);
         List<MemorySearchHit> hits = new ArrayList<>();
         for (LongTermMemory memory : candidates) {
+            if (!meaningful(memory.getContent())) continue;
             double score = 0;
             boolean semantic = false;
             if (queryVector != null && memory.getEmbedding() != null
@@ -61,9 +62,18 @@ public class LongTermMemoryService {
                 .toList();
     }
 
+    public static boolean meaningful(String content) {
+        return content != null && !content.isBlank()
+                && !content.strip().matches("(?:暂无想法|暂无|暂时没有想法|没有想法|没想法|无|跳过|不复盘)[。.!！…]*");
+    }
+
     /** 记忆写入（E-4/D-6）：写库 + 异步生成 embedding（失败允许 NULL） */
     @Transactional
     public Long saveMemory(String category, String content, String source, String sourceRef) {
+        if (!meaningful(content)) {
+            throw new com.inkforge.common.api.BusinessException(com.inkforge.common.api.ErrorCode.PARAM_INVALID,
+                    "没有想法时可以直接跳过，不用写入记忆");
+        }
         LongTermMemory memory = new LongTermMemory();
         memory.setCategory(category);
         memory.setContent(content);

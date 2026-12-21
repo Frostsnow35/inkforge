@@ -11,6 +11,7 @@ export interface R<T> {
   data: T
 }
 
+let lastOffline = 0
 const http = axios.create({ timeout: 15000 })
 
 // 统一错误处理：业务码非 0 或网络异常 → 全局消息（任务 M0-11）
@@ -24,7 +25,15 @@ http.interceptors.response.use(
     return resp
   },
   (error) => {
-    message.error(error?.message || '网络异常，请稍后重试')
+    // 协作列表在书案内显示重试，后台轮询失败不再叠加全局弹窗。
+    if (error.config?.url !== '/api/pipelines') {
+      const status = error.response?.status
+      if (error.code === 'ECONNABORTED') message.error('请求超时，请稍后重试')
+      else if (!status || [502, 503, 504].includes(status)) {
+        if (Date.now() - lastOffline > 4000) message.error('墨坊后端暂时不可达，请检查服务是否启动')
+        lastOffline = Date.now()
+      } else message.error(error.response?.data?.message || `请求未完成（${status}）`)
+    }
     return Promise.reject(error)
   },
 )
@@ -34,8 +43,8 @@ export async function apiGet<T>(url: string, params?: Record<string, unknown>): 
   return resp.data.data
 }
 
-export async function apiPost<T>(url: string, data?: unknown, params?: Record<string, unknown>): Promise<T> {
-  const resp = await http.post<R<T>>(url, data, { params })
+export async function apiPost<T>(url: string, data?: unknown, params?: Record<string, unknown>, timeout?: number): Promise<T> {
+  const resp = await http.post<R<T>>(url, data, { params, timeout })
   return resp.data.data
 }
 

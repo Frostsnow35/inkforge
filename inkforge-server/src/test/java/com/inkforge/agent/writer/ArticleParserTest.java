@@ -19,6 +19,14 @@ class ArticleParserTest {
             【标签】#Java #编程 #学习笔记
             """;
 
+    @Test
+    void keepsShortPersonalWritingWithoutForcingTagsOrEmoji() {
+        var draft = ArticleParser.parse("【标题】雨\n天晴了。\n\n  还是想家。\n【标签】", rules);
+        assertThat(WriterAgentExecutor.hasDraft(draft)).isTrue();
+        assertThat(draft.body()).isEqualTo("天晴了。\n\n  还是想家。");
+        assertThat(WriterAgentExecutor.hasDraft(ArticleParser.parse("【标题】雨\n【标签】", rules))).isFalse();
+    }
+
     /** 合规文本 → 无 violations */
     @Test
     void validArticlePasses() {

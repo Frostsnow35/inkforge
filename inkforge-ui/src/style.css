@@ -1,4 +1,29 @@
-/* 墨坊 InkForge 全局基础样式（清新创作工具风：白底卡片） */
+/* 墨坊 InkForge —— 作坊空间主题
+   整个界面是一间亮着灯的写作作坊：木梁、挂灯、窗棂、书架、案台，
+   内容是一张张贴在案上的宣纸笺条。 */
+:root {
+  --ink: #2c3a3f;
+  --ink-2: #5c6b6f;
+  --ink-3: #8a979a;
+  --teal: #356a72;
+  --teal-deep: #274e55;
+  --teal-soft: #46808a;
+  --paper: #f3ecdd;
+  --paper-card: #fdfaf3;
+  --paper-line: #e0d5bd;
+  --lamp: #d99a3e;
+  --vermilion: #b84a3f;
+  --wood: #8a6842;
+  --wood-dark: #5a4228;
+  --wood-light: #b08a57;
+  --serif: 'Songti SC', 'STSong', 'FangSong', 'SimSun', serif;
+  /* 拟真材质：木纹 / 朱砂颗粒 / 纸纤维 */
+  --wood-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='160'%3E%3Cfilter id='w'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.006 0.085' numOctaves='5' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='260' height='160' filter='url(%23w)' opacity='0.34'/%3E%3C/svg%3E");
+  --cinnabar-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' seed='5'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23g)' opacity='0.22'/%3E%3C/svg%3E");
+  --stone-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='s'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.014 0.06' numOctaves='4' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23s)' opacity='0.28'/%3E%3C/svg%3E");
+  --paper-fiber: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' seed='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23p)' opacity='0.1'/%3E%3C/svg%3E");
+}
+
 html,
 body,
 #app {
@@ -7,8 +32,11 @@ body,
 }
 
 body {
-  background: #f7f8fa;
-  color: #2b3a42;
+  /* 作坊场景：纸底 + 木梁挂灯 + 窗棂书架 + 案台 + 纸纹 */
+  background-color: var(--paper);
+  background: #0b151f url('/moon-study.webp') center top / 100% 100vh fixed no-repeat;
+  font-size: 16px;
+  color: var(--ink);
   -webkit-font-smoothing: antialiased;
   font-family:
     -apple-system, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
@@ -18,16 +46,467 @@ body {
   height: 100%;
 }
 
-.brand {
-  font-size: 18px;
+/* 让作坊场景从内容区透出来 */
+.n-layout,
+.n-layout-scroll-container,
+.n-layout-content {
+  background-color: transparent !important;
+}
+
+/* ---------------- 页头：木匾招牌 ---------------- */
+.ink-page-head {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px 28px 8px 16px;
+  margin-bottom: 24px;
+  background-image:
+    var(--wood-grain),
+    linear-gradient(180deg, #a17b4c, #7d5c36 52%, #5d4126);
+  background-color: #7d5c36;
+  background-blend-mode: overlay, normal;
+  border: 1px solid #4a3520;
+  border-radius: 6px 8px 5px 9px / 8px 5px 9px 6px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 235, 200, 0.32),
+    inset 0 -6px 9px rgba(40, 25, 10, 0.5),
+    inset 0 0 0 2px rgba(200, 160, 90, 0.16),
+    0 6px 0 #4a3520,
+    0 8px 0 #3a2916,
+    0 18px 28px -14px rgba(40, 25, 10, 0.78);
+  transform: rotate(-0.7deg);
+}
+
+
+.ink-page-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  color: #f3d9a8;
+  background: none;
+  border: none;
+  box-shadow: none;
+  transform: none;
+}
+
+.ink-page-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ink-page-title {
+  font-family: var(--serif);
+  font-size: 20px;
   font-weight: 700;
+  letter-spacing: 4px;
+  color: #f8ecd5;
+  line-height: 1.2;
+  text-shadow: 0 1px 0 rgba(50, 32, 14, 0.45);
+}
+
+/* ---------------- 纸笺卡片：贴纸 + 手撕边 ---------------- */
+.ink-card {
+  position: relative;
+  background-image:
+    var(--paper-fiber),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 252, 244, 0.15));
+  background-color: var(--paper-card);
+  background-blend-mode: multiply, normal;
+  border: 1px solid #d9cdb4;
+  border-radius: 3px 14px 4px 12px / 12px 3px 14px 4px;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+    inset 0 0 30px rgba(160, 130, 80, 0.1),
+    0 5px 0 -1px #e9dfc9,
+    0 7px 0 -1px #dccfb2,
+    0 10px 0 -2px #d0c2a2,
+    0 24px 38px -20px rgba(72, 58, 34, 0.5);
+}
+
+/* 纸胶带 */
+.ink-card::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 92px;
+  height: 21px;
+  transform: translateX(-50%) rotate(-1.4deg);
+  background:
+    linear-gradient(180deg, rgba(238, 220, 178, 0.75), rgba(222, 200, 152, 0.65));
+  border-left: 1px dashed rgba(160, 140, 100, 0.35);
+  border-right: 1px dashed rgba(160, 140, 100, 0.35);
+  box-shadow: 0 1px 2px rgba(90, 70, 40, 0.12);
+  pointer-events: none;
+}
+
+/* 纸笺内框线 */
+.ink-card::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(178, 158, 120, 0.14);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.ink-card-hover {
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.ink-card-hover:hover {
+  transform: translateY(-2px) rotate(0.2deg);
+  border-color: #d4c7a9;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.85) inset,
+    0 8px 20px rgba(96, 78, 48, 0.12),
+    0 20px 34px -24px rgba(72, 58, 34, 0.45);
+}
+
+/* ---------------- 区块标题 ---------------- */
+.ink-section-title {
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  color: var(--ink);
+  margin: 0;
+}
+
+.ink-section-title::after {
+  content: '';
+  display: block;
+  width: 26px;
+  height: 2px;
+  margin-top: 5px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--vermilion), rgba(184, 74, 63, 0));
+}
+
+.ink-hint {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+
+/* ---------------- 雕版按钮 ---------------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff6e9;
+  background: linear-gradient(180deg, #c96652, #ab4638 58%, #8f3128);
+  border: 1px solid #7f2e25;
+  border-radius: 8px 11px 7px 12px / 11px 7px 12px 8px;
+  box-shadow:
+    0 4px 0 #7f2e25,
+    0 8px 18px -8px rgba(143, 49, 40, 0.55),
+    inset 0 1px 0 rgba(255, 236, 214, 0.3);
+  cursor: pointer;
+  transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #7f2e25;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn.ghost {
+  color: var(--ink-2);
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.btn.ghost:hover:not(:disabled) {
+  background: rgba(53, 106, 114, 0.08);
+  color: var(--teal);
+}
+
+.btn.warn {
+  background: linear-gradient(180deg, #e2ab55, #d99a3e 58%, #b97f2a);
+  border-color: #b97f2a;
+  box-shadow:
+    0 3px 0 #9a6822,
+    0 7px 16px -8px rgba(217, 154, 62, 0.5);
+}
+
+.btn.resume {
+  background: linear-gradient(180deg, #6fa07a, #5d8a68 58%, #4a7354);
+  border-color: #4a7354;
+  box-shadow:
+    0 3px 0 #3d6046,
+    0 7px 16px -8px rgba(93, 138, 104, 0.5);
+}
+
+.btn.tiny {
+  padding: 4px 12px;
+  font-size: 13px;
+  color: #5c6b6f;
+  background: transparent;
+  border-color: transparent;
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.btn.tiny:hover:not(:disabled) {
+  background: rgba(53, 106, 114, 0.08);
+  color: var(--teal);
+}
+
+.btn.tiny.danger {
+  color: var(--vermilion);
+}
+
+.btn.tiny.danger:hover {
+  background: rgba(184, 74, 63, 0.08);
+}
+
+.btn.tiny.warning {
+  color: #b97f2a;
+}
+
+.btn.apply {
+  width: 100%;
+  justify-content: center;
+  background: linear-gradient(180deg, #6fa07a, #5d8a68 58%, #4a7354);
+  border-color: #4a7354;
+  box-shadow:
+    0 3px 0 #3d6046,
+    0 7px 16px -8px rgba(93, 138, 104, 0.5);
+}
+
+/* ---------------- 高级设置折叠区 ---------------- */
+.ink-advanced {
+  margin-top: 18px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.ink-advanced > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 22px;
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 600;
   letter-spacing: 1px;
-  padding: 8px 4px 16px;
+  color: var(--ink-2);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.18s ease;
+}
+
+.ink-advanced > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ink-advanced > summary::before {
+  content: '▸';
+  font-size: 11px;
+  color: var(--ink-3);
+  transition: transform 0.2s ease;
+}
+
+.ink-advanced[open] > summary::before {
+  transform: rotate(90deg);
+}
+
+.ink-advanced > summary:hover {
+  background: rgba(53, 106, 114, 0.04);
+}
+
+.ink-advanced .advanced-body {
+  padding: 6px 22px 22px;
+  border-top: 1px dashed var(--paper-line);
+}
+
+/* ---------------- 细滚动条 ---------------- */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cfc4ab;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #b8a988;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+/* ---------------- 印章按钮 / 木签按钮 ---------------- */
+.btn:not(.tiny):not(.ghost):not(.apply):not(.warn):not(.resume) {
+  position: relative;
+  font-family: var(--serif) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: 1px;
+  color: #fff6e9 !important;
+  background: linear-gradient(180deg, #c05a46, #a63a2c 60%, #8f3128) !important;
+  border: 1px solid #8f3128 !important;
+  border-radius: 8px 10px 8px 11px !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 230, 210, 0.3),
+    0 2px 0 #7f2e25,
+    0 6px 12px -6px rgba(90, 20, 10, 0.45) !important;
+  cursor: pointer;
+  transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+}
+
+.btn:not(.tiny):not(.ghost):not(.apply):not(.warn):not(.resume):hover:not(:disabled) {
+  transform: translateY(-1px) !important;
+  filter: brightness(1.05);
+}
+
+.btn:not(.tiny):not(.ghost):not(.apply):not(.warn):not(.resume):active:not(:disabled) {
+  transform: translateY(1px) !important;
+  box-shadow: 0 1px 0 #7f2e25 !important;
+}
+
+
+/* ---------------- 字体可读性 ---------------- */
+body {
+  font-size: 15px;
+}
+
+.ink-page-title {
+  font-size: 24px;
+}
+
+.ink-section-title {
+  font-size: 18px;
+}
+
+.ink-hint {
+  font-size: 13.5px;
 }
 
 /* 空壳占位页统一样式 */
 .page-placeholder {
   padding: 24px;
-  color: #8a9aa5;
+  color: var(--ink-3);
   font-size: 14px;
 }
+/* ---------------- 手绘感控件 ---------------- */
+/* 输入框与选择框：内凹纸槽 */
+.n-input .n-input__border,
+.n-input .n-input__state-border,
+.n-base-selection {
+  border: 1px solid #d3c4a5 !important;
+  border-radius: 4px 9px 5px 10px / 9px 5px 10px 4px !important;
+  box-shadow:
+    inset 0 2px 4px rgba(90, 70, 40, 0.07),
+    inset 0 -1px 0 rgba(235, 222, 195, 0.5) !important;
+}
+
+/* 页签：像从书里抽出的纸书签 */
+.n-tabs-tab {
+  padding: 5px 16px !important;
+  border: 1px solid transparent;
+  border-radius: 8px 8px 0 0 !important;
+  transition: background 0.2s ease;
+}
+
+.n-tabs-tab:hover {
+  background: rgba(247, 242, 231, 0.55);
+}
+
+.n-tabs-tab--active {
+  background: rgba(253, 250, 243, 0.92);
+  border-color: var(--paper-line);
+  border-bottom-color: transparent !important;
+  box-shadow: 0 3px 0 -1px #d8c9a8;
+}
+
+.n-tabs-bar {
+  height: 2px !important;
+  background: linear-gradient(90deg, #d9a441, #b84a3f) !important;
+}
+
+.n-tag {
+  font-weight: 600;
+}
+
+/* Naive 主按钮：简洁朱砂按钮 */
+.n-button--primary-type {
+  border-radius: 8px !important;
+  font-family: var(--serif) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  letter-spacing: 1px;
+  box-shadow:
+    0 2px 0 #7f2e25,
+    0 6px 12px -6px rgba(143, 49, 40, 0.45) !important;
+  transition: transform 0.16s ease, filter 0.16s ease, box-shadow 0.16s ease;
+}
+
+.n-button--primary-type:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+.n-button--primary-type:active {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #7f2e25 !important;
+}
+
+/* 页签：像从书里抽出的纸书签 */
+.n-tabs-tab {
+  padding: 5px 16px !important;
+  border: 1px solid transparent;
+  border-radius: 8px 8px 0 0 !important;
+  transition: background 0.2s ease;
+}
+
+.n-tabs-tab:hover {
+  background: rgba(247, 242, 231, 0.55);
+}
+
+.n-tabs-tab--active {
+  background: rgba(253, 250, 243, 0.92);
+  border-color: var(--paper-line);
+  border-bottom-color: transparent !important;
+}
+.n-tabs-bar {
+  height: 2px !important;
+  background: linear-gradient(90deg, #d9a441, #b84a3f) !important;
+}
+@media(max-aspect-ratio:4/5){body{background-image:url(/moon-study-mobile.webp);background-size:100% 100svh}}
+.sheet .ink-page-head {background:none;border:none;box-shadow:none;padding:0;filter:none}
+.sheet .ink-page-head::before,.sheet .ink-page-head::after{display:none}
+.sheet .ink-page-title {color:#283e38;text-shadow:none;font-size:26px}
+.sheet .ink-page-icon {color:#ab4535;background:none;box-shadow:none}
+:focus-visible {outline:3px solid #df9a53;outline-offset:3px}

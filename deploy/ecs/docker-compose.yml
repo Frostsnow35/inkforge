@@ -1,0 +1,60 @@
+# 墨坊 InkForge — 阿里云 ECS 练手包 2核4G 专用编排
+# 与项目根 docker-compose.yml 的区别：
+#   1. 所有容器加内存上限，总和压在 4G 内（JVM 75% of 2g ≈ 1.5G，MySQL 1g，Nginx 128m）
+#   2. 后端不映射公网端口，只经前端 Nginx 内网反代（安全组只放行 80）
+#   3. JVM 用 -Dinkforge.security.key-file 显式指定密钥路径，绕开环境变量名映射歧义
+
+services:
+  mysql:
+    image: mysql:8.0
+    command: --innodb-buffer-pool-size=256M --max-connections=100
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请在 .env 中设置}
+      MYSQL_DATABASE: inkforge
+      MYSQL_USER: inkforge
+      MYSQL_PASSWORD: ${INKFORGE_DB_PWD:?请在 .env 中设置}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "root", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    mem_limit: 1g
+    restart: unless-stopped
+
+  backend:
+    build: ./inkforge-server
+    entrypoint:
+      - java
+      - -XX:MaxRAMPercentage=70
+      - -XX:+UseContainerSupport
+      - -Dinkforge.security.key-file=/app/data/secret.key
+      - -jar
+      - app.jar
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/inkforge?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: inkforge
+      SPRING_DATASOURCE_PASSWORD: ${INKFORGE_DB_PWD}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    # 不映射 8080 到公网：只经前端 Nginx 反代，安全组仅放行 80
+    volumes:
+      - inkforge-data:/app/data
+    mem_limit: 2g
+    restart: unless-stopped
+
+  frontend:
+    build: ./inkforge-ui
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
+    mem_limit: 128m
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  inkforge-data:

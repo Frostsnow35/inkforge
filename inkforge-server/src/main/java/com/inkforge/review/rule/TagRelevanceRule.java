@@ -23,10 +23,10 @@ public class TagRelevanceRule extends AbstractLlmRule {
     @Override
     protected String rulePrompt(ReviewContext ctx) {
         return """
-                审查以下小红书技术笔记的标签与内容相关性：
+                从读者视角看这篇社媒文章的标签与内容相关性：
                 1. 每个标签是否与正文主题真实相关；
                 2. 是否存在蹭无关热门标签的行为；
-                3. 标签组合是否有利于目标读者（学 Java/编程的人）找到这篇内容。
+                3. 标签组合是否有利于目标读者找到这篇内容。
 
                 输出格式（严格遵守）：
                 结论: PASS 或 WARN 或 FAIL

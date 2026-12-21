@@ -128,7 +128,7 @@ public class AbstractAgentExecutor {
             }
             LlmProviderConfig primary = providerManager.requireProvider(config.getProviderId());
             AgentDefinition definition = agentFactory.definitionOf(request.taskType());
-            String systemPrompt = definition == null ? null : definition.systemPrompt();
+            String systemPrompt = definition == null ? null : definition.systemPromptFor(request.instruction());
 
             FaultToleranceExecutor.ExecutionResult<String> execution = faultTolerance.execute(
                     primary.getName(),
@@ -209,7 +209,10 @@ public class AbstractAgentExecutor {
             }
         }
         // M4-2：长期记忆偏好注入（E-5，设计 5.8 读路径）
-        var memoryHits = longTermMemoryService.searchRelevant(instruction,
+        // Candidate preferences must come from this run, not previously inferred preferences.
+        boolean reflection = "RETRO".equals(taskType) && instruction.startsWith("【创作选择复盘】");
+        var memoryHits = reflection ? List.<com.inkforge.memory.longterm.LongTermMemoryService.MemorySearchHit>of()
+                : longTermMemoryService.searchRelevant(instruction,
                 properties.getMemory().getLongTermTopK());
         if (!memoryHits.isEmpty()) {
             system.append("\n\n【用户写作偏好与历史结论】\n");
@@ -344,7 +347,7 @@ public class AbstractAgentExecutor {
             StringBuilder fullContent = new StringBuilder();
 
             AgentDefinition definition = agentFactory.definitionOf(request.taskType());
-            String systemPrompt = definition == null ? null : definition.systemPrompt();
+            String systemPrompt = definition == null ? null : definition.systemPromptFor(request.instruction());
 
             Flux<String> contentFlux = chatClientFactory
                     .buildFor(request.taskType(), config.getProviderId(), config.getModelName(),

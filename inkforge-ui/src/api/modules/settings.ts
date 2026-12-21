@@ -89,6 +89,10 @@ export interface SettingsView {
 }
 
 export const providerApi = {
+  saveGlobal: (body: { providerId?: number; provider: ProviderUpsertRequest; modelName: string }) =>
+    apiPost<ProviderItem>('/api/providers/global', body),
+  discoverModels: (body: { providerId?: number; providerType: string; baseUrl: string; apiKey?: string }) =>
+    apiPost<{ success: boolean; models: string[]; message: string }>('/api/providers/discover-models', body),
   list: () => apiGet<ProviderItem[]>('/api/providers'),
   create: (body: ProviderUpsertRequest) => apiPost<ProviderItem>('/api/providers', body),
   update: (id: number, body: ProviderUpsertRequest) => apiPut<ProviderItem>(`/api/providers/${id}`, body),

@@ -23,7 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 public abstract class AbstractLlmRule extends AbstractReviewRule {
 
     protected static final String EDITOR_SYSTEM_PROMPT =
-            "你是小红书内容审稿人。只按指定格式输出结论，不要任何多余解释与寒暄。";
+            "你是作者的试读伙伴，用中文给出可选择的具体建议，不打分、不强套模板。只按指定格式输出结论，不要任何多余解释与寒暄。";
 
     @Autowired
     protected ChatClientFactory chatClientFactory;

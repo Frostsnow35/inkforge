@@ -24,6 +24,7 @@ public class MemoryController {
 
     private final com.inkforge.memory.longterm.LongTermMemoryRepository memoryRepository;
     private final LongTermMemoryService memoryService;
+    private final com.inkforge.memory.longterm.PreferenceLearningService preferenceLearningService;
 
     public record CreateRequest(String category, String content) {
     }
@@ -66,5 +67,11 @@ public class MemoryController {
     public R<List<LongTermMemoryService.MemorySearchHit>> search(
             @RequestParam String q, @RequestParam(defaultValue = "5") int topK) {
         return R.ok(memoryService.searchRelevant(q, topK));
+    }
+
+    /** 自动了解我：扫描最近的改稿指令，提炼喜欢/不喜欢 */
+    @PostMapping("/learn")
+    public R<com.inkforge.memory.longterm.PreferenceLearningService.LearnResult> learn() {
+        return R.ok(preferenceLearningService.scanRecentInstructions(50));
     }
 }

@@ -22,6 +22,8 @@ import lombok.Setter;
 @Table(name = "t_agent_artifact")
 public class AgentArtifact {
 
+    public static final String TYPE_AUTHOR_DIRECTION = "AUTHOR_DIRECTION";
+    public static final String TYPE_WRITING_BRIEF = "WRITING_BRIEF";
     public static final String TYPE_INSTRUCTION = "INSTRUCTION";
     public static final String TYPE_GENERATION = "GENERATION";
     public static final String TYPE_REVIEW_REPORT = "REVIEW_REPORT";

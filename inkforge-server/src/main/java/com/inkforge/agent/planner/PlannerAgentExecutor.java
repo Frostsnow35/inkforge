@@ -46,6 +46,17 @@ public class PlannerAgentExecutor extends AbstractAgentExecutor {
         this.topicRepository = topicRepository;
     }
 
+    public Long resolveTopic(Long agentRunId, String chosen) {
+        List<TopicDraft> drafts = parseTopics(chosen);
+        if (drafts.size() != 1) throw new BusinessException(ErrorCode.PARAM_INVALID, "请选定一个方向");
+        return topicRepository.findBySourceRunIdOrderByIdAsc(agentRunId).stream()
+                .filter(t -> Topic.STATUS_TODO.equals(t.getStatus()))
+                .filter(t -> drafts.get(0).equals(new TopicDraft(t.getName(), t.getTargetAudience(),
+                        t.getAngle(), t.getDifferentiation())))
+                .map(Topic::getId).findFirst()
+                .orElseThrow(() -> new BusinessException(ErrorCode.PARAM_INVALID, "该选题已不可用"));
+    }
+
     /** 选题草稿（四要素，与提示词输出约束对齐） */
     public record TopicDraft(String name, String targetAudience, String angle,
                              String differentiation) {

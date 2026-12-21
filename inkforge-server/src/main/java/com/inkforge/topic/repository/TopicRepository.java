@@ -20,5 +20,7 @@ public interface TopicRepository extends JpaRepository<Topic, Long> {
 
     Page<Topic> findByNameContainingIgnoreCase(Pageable pageable, String keyword);
 
+    List<Topic> findBySourceRunIdOrderByIdAsc(Long sourceRunId);
+
     List<Topic> findByIdIn(List<Long> ids);
 }

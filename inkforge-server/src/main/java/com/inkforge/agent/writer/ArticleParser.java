@@ -53,11 +53,8 @@ public final class ArticleParser {
                 title = cleaned.substring(3).trim();
             } else if (cleaned.startsWith("标签：") || cleaned.startsWith("标签:")) {
                 tagLine = cleaned.substring(3).trim();
-            } else if (!line.isEmpty()) {
-                if (body.length() > 0) {
-                    body.append('\n');
-                }
-                body.append(line);
+            } else {
+                body.append(rawLine).append('\n');
             }
         }
 
@@ -70,7 +67,7 @@ public final class ArticleParser {
         }
 
         // 正文校验：长度 + emoji 存在性
-        String bodyText = body.toString();
+        String bodyText = body.toString().stripTrailing();
         if (bodyText.isBlank()) {
             violations.add("正文为空");
         } else {

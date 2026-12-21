@@ -29,6 +29,8 @@ public class LongTermMemory {
     public static final String CATEGORY_DECISION = "DECISION";
     public static final String CATEGORY_CONCLUSION = "CONCLUSION";
     public static final String CATEGORY_MANUAL = "MANUAL";
+    /** 不喜欢/反感（自动学习产出） */
+    public static final String CATEGORY_AVERSION = "AVERSION";
 
     public static final String SOURCE_AGENT = "AGENT";
     public static final String SOURCE_MANUAL = "MANUAL";

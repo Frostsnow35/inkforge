@@ -22,6 +22,11 @@ public final class ProviderDtos {
             boolean backup) {
     }
 
+    public record GlobalRequest(Long providerId, UpsertRequest provider, String modelName) {}
+
+    public record DiscoverRequest(Long providerId, String providerType, String baseUrl, String apiKey) {}
+    public record ModelListResult(boolean success, List<String> models, String message) {}
+
     /** Provider 列表项：**仅含 apiKeyTail，绝无完整 Key**（NFR-7/4.4） */
     public record ProviderItem(
             Long id,

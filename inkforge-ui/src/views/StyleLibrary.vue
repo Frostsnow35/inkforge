@@ -8,6 +8,8 @@ import {
   type SearchResult,
   type IndexMeta,
 } from '../api/modules/style'
+import InkIcon from '../components/icons/InkIcon.vue'
+import EmptyState from '../components/common/EmptyState.vue'
 
 const message = useMessage()
 
@@ -169,8 +171,16 @@ onUnmounted(stopPolling)
 
 <template>
   <div class="page">
+    <div class="ink-page-head">
+      <span class="ink-page-icon"><InkIcon name="style" :size="24" /></span>
+      <div class="ink-page-text">
+        <span class="ink-page-title">风格库</span>
+
+      </div>
+    </div>
+
     <!-- 上传 -->
-    <section class="card">
+    <section class="ink-card card">
       <div class="upload-row">
         <input ref="fileInput" type="file" accept=".md,.txt" class="file-input" @change="onFileChange" />
         <select v-model="uploadDocType" class="select" :disabled="!selectedFile">
@@ -179,13 +189,14 @@ onUnmounted(stopPolling)
           <option value="DEVLOG">开发日志</option>
         </select>
         <button class="btn primary" :disabled="!selectedFile || uploading" @click="upload">
+          <InkIcon name="plus" :size="15" />
           {{ uploading ? '上传中' : '上传入库' }}
         </button>
       </div>
     </section>
 
     <!-- 索引指纹 -->
-    <section v-if="indexMeta && indexMeta.dim" class="card meta-card">
+    <section v-if="indexMeta && indexMeta.dim" class="ink-card card meta-card">
       <span class="meta-item">向量索引</span>
       <span class="meta-item">{{ indexMeta.provider }} · {{ indexMeta.model }} · {{ indexMeta.dim }} 维</span>
       <span class="spacer" />
@@ -193,7 +204,7 @@ onUnmounted(stopPolling)
     </section>
 
     <!-- 检索测试 -->
-    <section class="card">
+    <section class="ink-card card">
       <div class="search-row">
         <input
           v-model="searchText"
@@ -215,7 +226,7 @@ onUnmounted(stopPolling)
     </section>
 
     <!-- 文档列表 -->
-    <section class="card">
+    <section class="ink-card card">
       <div class="list-toolbar">
         <h2 class="section-title">风格文档</h2>
         <span class="spacer" />
@@ -231,7 +242,11 @@ onUnmounted(stopPolling)
         </select>
       </div>
 
-      <div v-if="!docs.length" class="empty">上传你的笔记，让写手学会你的文风</div>
+      <EmptyState
+        v-if="!docs.length"
+        title="还没有风格文档"
+
+      />
 
       <div class="doc-list">
         <div v-for="doc in docs" :key="doc.id" class="doc-row">
@@ -282,11 +297,7 @@ export default { components: { NDrawer, NDrawerContent, NEmpty } }
 }
 
 .card {
-  background: #fff;
-  border: 1px solid #e9edf2;
-  border-radius: 12px;
   padding: 20px;
-  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
 }
 
 .upload-row,
@@ -298,28 +309,57 @@ export default { components: { NDrawer, NDrawerContent, NEmpty } }
 
 .file-input {
   flex: 1;
-  font-size: 12px;
+  font-size: 13.5px;
+  color: #5c6b6f;
+}
+
+.file-input::file-selector-button {
+  margin-right: 12px;
+  padding: 7px 16px;
+  border: 1px solid #7f2e25;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #c96652, #ab4638);
+  color: #fff6e9;
+  font-family: var(--serif);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #7f2e25;
 }
 
 .select {
-  padding: 8px 12px;
-  border: 1px solid #e9edf2;
-  border-radius: 8px;
-  font-size: 13px;
+  appearance: none;
+  padding: 8px 34px 8px 12px;
+  border: 1px solid var(--paper-line);
+  border-radius: 4px 9px 5px 10px / 9px 5px 10px 4px;
+  background: rgba(255, 253, 247, 0.82)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23a58a5f' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")
+    no-repeat right 12px center;
+  box-shadow: inset 0 2px 4px rgba(90, 70, 40, 0.08);
+  font-family: var(--serif);
+  font-size: 13.5px;
+  color: var(--ink);
   outline: none;
+}
+
+.select:focus {
+  border-color: #b07a2e;
 }
 
 .kw-input {
   padding: 10px 14px;
-  border: 1px solid #e9edf2;
-  border-radius: 8px;
-  font-size: 13px;
+  border: 1px solid var(--paper-line);
+  border-radius: 4px 9px 5px 10px / 9px 5px 10px 4px;
+  background: rgba(255, 253, 247, 0.82);
+  box-shadow: inset 0 2px 4px rgba(90, 70, 40, 0.08);
+  font-family: var(--serif);
+  font-size: 14px;
+  color: var(--ink);
   outline: none;
-  transition: border-color 0.2s;
 }
 
 .kw-input:focus {
-  border-color: #3370ff;
+  border-color: #356a72;
 }
 
 .kw-input.small {
@@ -333,50 +373,65 @@ export default { components: { NDrawer, NDrawerContent, NEmpty } }
 }
 
 .btn {
-  border: none;
-  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 8px 18px;
   font-size: 13px;
+  font-weight: 600;
+  color: #fff6e9;
+  background: linear-gradient(180deg, #c96652, #ab4638 58%, #8f3128);
+  border: 1px solid #7f2e25;
+  border-radius: 8px 11px 7px 12px / 11px 7px 12px 8px;
+  box-shadow:
+    0 3px 0 #7f2e25,
+    0 7px 16px -8px rgba(143, 49, 40, 0.5);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.16s ease, filter 0.16s ease;
   white-space: nowrap;
 }
 
-.btn.primary {
-  background: #3370ff;
-  color: #fff;
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
 }
 
-.btn.primary:hover:not(:disabled) {
-  background: #2657c9;
+.btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #234a50;
 }
 
-.btn.primary:disabled {
-  background: #c3d3f7;
+.btn:disabled {
+  opacity: 0.55;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .btn.tiny {
   padding: 4px 12px;
   font-size: 12px;
+  color: #5c6b6f;
   background: transparent;
-  color: #64748b;
+  border-color: transparent;
+  border-radius: 8px;
+  box-shadow: none;
 }
 
-.btn.tiny:hover {
-  background: #f1f5f9;
+.btn.tiny:hover:not(:disabled) {
+  background: rgba(53, 106, 114, 0.08);
+  color: #356a72;
 }
 
 .btn.tiny.warning {
-  color: #f59e0b;
+  color: #b97f2a;
 }
 
 .btn.tiny.danger {
-  color: #ef4444;
+  color: #b84a3f;
 }
 
 .btn.tiny.danger:hover {
-  background: #fef2f2;
+  background: rgba(184, 74, 63, 0.08);
 }
 
 .meta-card {
@@ -414,13 +469,13 @@ export default { components: { NDrawer, NDrawerContent, NEmpty } }
   align-items: baseline;
   padding: 8px 12px;
   border-radius: 8px;
-  background: #f8fafc;
+  background: rgba(247, 242, 231, 0.7);
 }
 
 .hit-score {
   font-size: 12px;
   font-weight: 600;
-  color: #3370ff;
+  color: #356a72;
   white-space: nowrap;
 }
 
@@ -440,7 +495,7 @@ export default { components: { NDrawer, NDrawerContent, NEmpty } }
 .section-title {
   font-size: 15px;
   font-weight: 700;
-  color: #1f2d3d;
+  color: #2c3a3f;
   margin: 0;
 }
 
@@ -462,8 +517,12 @@ export default { components: { NDrawer, NDrawerContent, NEmpty } }
   align-items: center;
   gap: 14px;
   padding: 12px 14px;
-  border: 1px solid #e9edf2;
-  border-radius: 12px;
+  border: 1px solid var(--paper-line);
+  border-radius: 4px 11px 5px 10px / 10px 5px 11px 4px;
+  background: rgba(255, 253, 247, 0.72);
+  box-shadow:
+    0 2px 0 #e9dfc9,
+    0 7px 12px -9px rgba(96, 78, 48, 0.26);
 }
 
 .status-badge {
@@ -475,7 +534,7 @@ export default { components: { NDrawer, NDrawerContent, NEmpty } }
 
 .status-badge.processing {
   background: #eff6ff;
-  color: #3370ff;
+  color: #356a72;
 }
 
 .status-badge.done {
@@ -496,7 +555,7 @@ export default { components: { NDrawer, NDrawerContent, NEmpty } }
 .doc-name {
   font-size: 13px;
   font-weight: 600;
-  color: #1f2d3d;
+  color: #2c3a3f;
   margin-bottom: 2px;
 }
 
@@ -519,14 +578,14 @@ export default { components: { NDrawer, NDrawerContent, NEmpty } }
   gap: 10px;
   padding: 10px 12px;
   border-radius: 8px;
-  background: #f8fafc;
+  background: rgba(247, 242, 231, 0.7);
   margin-bottom: 8px;
 }
 
 .chunk-seq {
   font-size: 12px;
   font-weight: 600;
-  color: #3370ff;
+  color: #356a72;
   white-space: nowrap;
 }
 

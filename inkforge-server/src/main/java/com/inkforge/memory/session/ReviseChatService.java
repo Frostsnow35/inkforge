@@ -36,6 +36,7 @@ public class ReviseChatService {
     private final VersionService versionService;
     private final com.inkforge.manuscript.repository.ManuscriptRepository manuscriptRepository;
     private final com.inkforge.config.InkForgeProperties properties;
+    private final com.inkforge.memory.longterm.PreferenceLearningService preferenceLearningService;
 
     public record CreateResult(Long sessionId, Long manuscriptId) {
     }
@@ -75,6 +76,12 @@ public class ReviseChatService {
         }
 
         memoryPort.appendMessage(sessionId, "USER", userInstruction, null);
+        try {
+            preferenceLearningService.learnFromInstruction(
+                    userInstruction, "revise-session#" + sessionId);
+        } catch (Exception e) {
+            log.warn("偏好学习失败（不影响改稿）：{}", e.getMessage());
+        }
 
         // 构造改稿指令：会话窗口 + 稿件全文（段落编号）+ 用户指令 + 输出格式
         var detail = manuscriptService.detail(session.getManuscriptId());

@@ -14,7 +14,7 @@ import lombok.Setter;
 
 /**
  * 流水线运行记录（t_pipeline_run，G-3~G-5，任务 M4-5）。
- * 状态：RUNNING / DONE / INTERRUPTED / FAILED。
+ * 状态：RUNNING / DONE / INTERRUPTED / FAILED / TERMINATED。
  */
 @Getter
 @Setter
@@ -26,6 +26,7 @@ public class PipelineRun {
     public static final String STATUS_DONE = "DONE";
     public static final String STATUS_INTERRUPTED = "INTERRUPTED";
     public static final String STATUS_FAILED = "FAILED";
+    public static final String STATUS_TERMINATED = "TERMINATED";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -59,6 +60,6 @@ public class PipelineRun {
 
     @PreUpdate
     void onUpdate() {
-        finishedAt = Instant.now();
+        finishedAt = STATUS_RUNNING.equals(status) ? null : Instant.now();
     }
 }

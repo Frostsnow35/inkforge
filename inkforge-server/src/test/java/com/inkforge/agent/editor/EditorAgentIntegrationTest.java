@@ -25,7 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * 任务 M1-11 集成验收（真实 LLM 规则，glm-4-flash）：
- * 9 条规则结论齐全（含 INACTIVE）、B-6 流转（FAIL→TO_REVISE / 合格→FINAL_REVIEW）、
+ * 10 条规则结论齐全（含 INACTIVE）、B-6 流转（FAIL→FINAL_REVIEW / 合格→FINAL_REVIEW）、
  * LLM 规则失败不中断链。
  */
 @SpringBootTest(properties = {
@@ -81,7 +81,7 @@ class EditorAgentIntegrationTest {
         }
     }
 
-    /** 验收：含错稿提交审稿 → 9 条规则结论齐全（含 StyleMatchRule INACTIVE）→ 稿件 TO_REVISE */
+    /** 验收：含错稿提交审稿 → 10 条规则结论齐全（含 StyleMatchRule INACTIVE）→ 稿件 FINAL_REVIEW */
     @Test
     void faultyManuscriptGoesToReviseWithFullReport() {
         ManuscriptDtos.Detail created = manuscriptService.create(null);
@@ -97,7 +97,7 @@ class EditorAgentIntegrationTest {
                 manuscriptController.submitReview(created.id());
         var result = response.getData();
 
-        // 9 条规则结论齐全（4 确定性 + 4 LLM + StyleMatchRule INACTIVE）
+        // 10 条规则结论齐全（5 确定性 + 4 LLM + StyleMatchRule INACTIVE）
         String report = result.content();
         assertThat(report).contains("EmojiDensityRule").contains("TagComplianceRule")
                 .contains("LengthRule").contains("PlatformKeywordRule")
@@ -105,9 +105,9 @@ class EditorAgentIntegrationTest {
                 .contains("TitleHookRule").contains("TagRelevanceRule")
                 .contains("StyleMatchRule").contains("INACTIVE");
 
-        // B-6：标题超长确定性 FAIL → TO_REVISE
+        // B-6：标题超长确定性 FAIL → FINAL_REVIEW
         assertThat(manuscriptService.detail(created.id()).status())
-                .isEqualTo(ManuscriptStatus.TO_REVISE);
+                .isEqualTo(ManuscriptStatus.FINAL_REVIEW);
 
         // 报告落 artifact(REVIEW_REPORT)
         AgentRun run = runRepository.findById(result.runId()).orElseThrow();
@@ -170,7 +170,7 @@ class EditorAgentIntegrationTest {
                 .isEqualTo(ManuscriptStatus.FINAL_REVIEW);
     }
 
-    /** 验收（流式）：REVIEW_ITEM 逐条推送（9 条）→ DONE(verdict/durationMs) */
+    /** 验收（流式）：REVIEW_ITEM 逐条推送（10 条）→ DONE(verdict/durationMs) */
     @Test
     void streamingReviewEmitsReviewItemsSequentially() {
         ManuscriptDtos.Detail created = manuscriptService.create(null);
@@ -188,13 +188,13 @@ class EditorAgentIntegrationTest {
         assertThat(events).isNotNull();
         List<AgentStreamEvent> reviewItems = events.stream()
                 .filter(e -> e.event().equals(AgentStreamEvent.REVIEW_ITEM)).toList();
-        assertThat(reviewItems).hasSize(9); // 4 确定性 + 4 LLM + StyleMatchRule
+        assertThat(reviewItems).hasSize(10); // 5 确定性 + 4 LLM + StyleMatchRule
         assertThat(reviewItems).extracting(e -> String.valueOf(e.data().get("ruleId")))
                 .contains("FactualityRule", "TitleHookRule", "StyleMatchRule");
 
         AgentStreamEvent last = events.get(events.size() - 1);
         assertThat(last.event()).isEqualTo(AgentStreamEvent.DONE);
-        assertThat(last.data().get("verdict")).isIn("TO_REVISE", "FINAL_REVIEW");
+        assertThat(last.data().get("verdict")).isEqualTo("FINAL_REVIEW");
     }
 
     private ManuscriptDtos.SaveContentResponse saveContent(

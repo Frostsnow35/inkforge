@@ -25,7 +25,11 @@ export interface ReviewReport {
   items: ReviewReportItem[]
 }
 
+export interface Draft { title: string; content: string; tags: string[] }
+
 export const agentApi = {
+  preview: (id: number, draft: Draft, direction: string) =>
+    apiPost<Draft>(`/api/manuscripts/${id}/revision-preview`, { draft, direction }, undefined, 120000),
   /** 写手同步完整执行（生成 → 自检 → 写稿件 + 版本） */
   writerExecute: (body: { instruction: string; manuscriptId: number }) =>
     apiPost<WriterResult>('/api/agents/writer/execute', body),
@@ -36,7 +40,7 @@ export const agentApi = {
 
   /** 提交审稿（状态流转 + 审稿责任链，返回含报告 JSON 的 AgentResult） */
   submitReview: (id: number) =>
-    apiPost<{ runId: number; content: string }>(`/api/manuscripts/${id}/submit-review`),
+    apiPost<{ runId: number; content: string }>(`/api/manuscripts/${id}/submit-review`, undefined, undefined, 120000),
 }
 
 /** 从 AgentResult.content 解析审稿报告 */

@@ -1,6 +1,7 @@
 # ---- 密钥与本地环境（绝不入库）----
 .inkforge/
 *.key
+.master-key.local
 .env
 *.env
 
@@ -30,3 +31,9 @@ Thumbs.db
 *.log
 *.tmp
 surefire-reports/
+# ---- 本地工具与临时产物 ----
+.tmp/
+.dumate/
+.workbuddy/
+.arts/
+*.zip

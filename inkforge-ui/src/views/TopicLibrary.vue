@@ -7,9 +7,18 @@ import {
   type TopicDraft, type TopicItem,
 } from '../api/modules/topic'
 import { openTaskStream } from '../api/sse'
+import InkIcon from '../components/icons/InkIcon.vue'
+import EmptyState from '../components/common/EmptyState.vue'
 
 const router = useRouter()
 const message = useMessage()
+function useIdea(item: TopicItem) {
+  const idea = [item.name, item.angle].filter(Boolean).join('：')
+  const previous = sessionStorage.getItem('ink.idea')
+  if (previous && previous !== idea && !window.confirm('替换书案上未开工的想法？')) return
+  sessionStorage.setItem('ink.idea', idea)
+  router.push('/')
+}
 
 // ---------------- 生成区（关键词 + 粘贴素材 → SSE 流式 → 选题卡片） ----------------
 const keyword = ref('')
@@ -149,8 +158,16 @@ onMounted(loadLibrary)
 
 <template>
   <div class="page">
+    <div class="ink-page-head">
+      <span class="ink-page-icon"><InkIcon name="topic" :size="24" /></span>
+      <div class="ink-page-text">
+        <span class="ink-page-title">选题库</span>
+
+      </div>
+    </div>
+
     <!-- 生成区 -->
-    <section class="generate-card">
+    <section class="ink-card generate-card">
       <div class="generate-inputs">
         <input
           v-model="keyword"
@@ -175,7 +192,10 @@ onMounted(loadLibrary)
           class="btn primary"
           :disabled="generating || !keyword.trim()"
           @click="generate"
-        >{{ generating ? '生成中' : '生成选题' }}</button>
+        >
+          <InkIcon name="spark" :size="15" />
+          {{ generating ? '生成中' : '生成选题' }}
+        </button>
       </div>
 
       <div v-if="generating" class="raw-stream">{{ rawText }}<span class="cursor">▍</span></div>
@@ -189,9 +209,15 @@ onMounted(loadLibrary)
           class="draft-card"
         >
           <div class="draft-name">{{ draft.name }}</div>
-          <div class="draft-line" v-if="draft.targetAudience">👥 {{ draft.targetAudience }}</div>
-          <div class="draft-line" v-if="draft.angle">🎯 {{ draft.angle }}</div>
-          <div class="draft-line dim" v-if="draft.differentiation">✨ {{ draft.differentiation }}</div>
+          <div class="draft-line" v-if="draft.targetAudience">
+            <InkIcon name="memory" :size="13" /> {{ draft.targetAudience }}
+          </div>
+          <div class="draft-line" v-if="draft.angle">
+            <InkIcon name="topic" :size="13" /> {{ draft.angle }}
+          </div>
+          <div class="draft-line dim" v-if="draft.differentiation">
+            <InkIcon name="spark" :size="13" /> {{ draft.differentiation }}
+          </div>
           <button
             class="btn save"
             :disabled="savedIdx.has(idx)"
@@ -202,7 +228,7 @@ onMounted(loadLibrary)
     </section>
 
     <!-- 选题库 -->
-    <section class="library">
+    <section class="ink-card library">
       <div class="library-toolbar">
         <h2 class="section-title">选题库</h2>
         <span class="library-count">{{ libraryTotal }} 条</span>
@@ -218,9 +244,11 @@ onMounted(loadLibrary)
         </select>
       </div>
 
-      <div v-if="!libraryRows.length && !libraryLoading" class="library-empty">
-        选题库为空——在上方生成并保存入库
-      </div>
+      <EmptyState
+        v-if="!libraryRows.length && !libraryLoading"
+        title="选题库还空着"
+
+      />
 
       <div class="library-grid">
         <div v-for="item in libraryFiltered" :key="item.id" class="topic-card">
@@ -248,7 +276,8 @@ onMounted(loadLibrary)
               v-if="item.status === 'TODO' && !item.adoptedManuscriptId"
               class="btn primary tiny"
               @click="adopt(item)"
-            >采纳创建稿件</button>
+            >自己写</button>
+            <button v-if="item.status === 'TODO' && !item.adoptedManuscriptId" class="btn primary tiny" @click="useIdea(item)">带到书案</button>
             <a
               v-else-if="item.adoptedManuscriptId"
               class="topic-link"
@@ -275,11 +304,7 @@ export default {}
 
 .generate-card,
 .library {
-  background: #fff;
-  border: 1px solid #e9edf2;
-  border-radius: 12px;
-  padding: 20px;
-  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+  padding: 20px 22px;
 }
 
 .generate-inputs {
@@ -291,7 +316,7 @@ export default {}
 
 .kw-input {
   padding: 10px 14px;
-  border: 1px solid #e9edf2;
+  border: 1px solid var(--paper-line);
   border-radius: 8px;
   font-size: 13px;
   outline: none;
@@ -299,7 +324,7 @@ export default {}
 }
 
 .kw-input:focus {
-  border-color: #3370ff;
+  border-color: #356a72;
 }
 
 .kw-input.small {
@@ -311,7 +336,7 @@ export default {}
 .material-input {
   width: 100%;
   padding: 10px 14px;
-  border: 1px solid #e9edf2;
+  border: 1px solid var(--paper-line);
   border-radius: 8px;
   font-size: 12px;
   line-height: 1.6;
@@ -321,7 +346,7 @@ export default {}
 }
 
 .material-input:focus {
-  border-color: #3370ff;
+  border-color: #356a72;
 }
 
 .generate-actions {
@@ -332,7 +357,7 @@ export default {}
 
 .phase {
   font-size: 12px;
-  color: #3370ff;
+  color: #356a72;
 }
 
 .phase::before {
@@ -366,58 +391,73 @@ export default {}
 }
 
 .btn {
-  border: none;
-  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 7px 18px;
   font-size: 13px;
+  font-weight: 600;
+  color: #fff6e9;
+  background: linear-gradient(180deg, #c96652, #ab4638 58%, #8f3128);
+  border: 1px solid #7f2e25;
+  border-radius: 8px 11px 7px 12px / 11px 7px 12px 8px;
+  box-shadow:
+    0 3px 0 #7f2e25,
+    0 7px 16px -8px rgba(143, 49, 40, 0.5);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: transform 0.16s ease, filter 0.16s ease;
 }
 
-.btn.primary {
-  background: #3370ff;
-  color: #fff;
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
 }
 
-.btn.primary:hover:not(:disabled) {
-  background: #2657c9;
+.btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #234a50;
 }
 
-.btn.primary:disabled {
-  background: #c3d3f7;
+.btn:disabled {
+  opacity: 0.55;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .btn.tiny {
   padding: 4px 12px;
   font-size: 12px;
+  color: #5c6b6f;
   background: transparent;
-  color: #64748b;
+  border-color: transparent;
+  border-radius: 8px;
+  box-shadow: none;
 }
 
-.btn.tiny:hover {
-  background: #f1f5f9;
+.btn.tiny:hover:not(:disabled) {
+  background: rgba(53, 106, 114, 0.08);
+  color: #356a72;
 }
 
 .btn.save {
   width: 100%;
   margin-top: 10px;
-  background: #f0f5ff;
-  color: #3370ff;
-  font-weight: 600;
+  justify-content: center;
+  color: #fff6e9;
+  background: linear-gradient(180deg, #4a808a, #356a72 58%, #2b585f);
+  border-color: #2b585f;
 }
 
 .btn.save:disabled {
-  background: #eef2f6;
-  color: #94a3b8;
+  opacity: 0.55;
   cursor: default;
 }
 
 .raw-stream {
   padding: 14px;
   border-radius: 8px;
-  background: #f8fafc;
-  border: 1px solid #e9edf2;
+  background: rgba(247, 242, 231, 0.7);
+  border: 1px solid var(--paper-line);
   font-family: 'JetBrains Mono', Consolas, monospace;
   font-size: 11px;
   color: #64748b;
@@ -428,7 +468,7 @@ export default {}
 }
 
 .cursor {
-  color: #3370ff;
+  color: #356a72;
   animation: blink 0.9s step-end infinite;
 }
 
@@ -455,10 +495,35 @@ export default {}
 }
 
 .draft-card {
-  border: 1px solid #e9edf2;
-  border-radius: 12px;
+  position: relative;
+  border: 1px solid #e8dbbd;
+  border-radius: 3px 10px 4px 9px / 9px 4px 10px 3px;
   padding: 16px;
+  background: linear-gradient(180deg, #fdf7e6, #faf0d6);
+  box-shadow:
+    0 3px 0 #e6d9bd,
+    0 8px 14px -8px rgba(96, 78, 48, 0.26);
+  transform: rotate(-0.4deg);
   animation: fade-up 0.35s ease;
+}
+
+.draft-card:nth-child(even) {
+  transform: rotate(0.5deg);
+}
+
+/* 便签顶端的胶带 */
+.draft-card::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 64px;
+  height: 16px;
+  transform: translateX(-50%) rotate(-1deg);
+  background: rgba(226, 205, 160, 0.6);
+  border-left: 1px dashed rgba(160, 140, 100, 0.3);
+  border-right: 1px dashed rgba(160, 140, 100, 0.3);
+  pointer-events: none;
 }
 
 @keyframes fade-up {
@@ -475,15 +540,22 @@ export default {}
 .draft-name {
   font-size: 14px;
   font-weight: 600;
-  color: #1f2d3d;
+  color: #2c3a3f;
   margin-bottom: 8px;
 }
 
 .draft-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12px;
   color: #475569;
   line-height: 1.7;
   margin-bottom: 4px;
+}
+
+.draft-line :deep(.ink-icon) {
+  color: #a6b2c2;
 }
 
 .draft-line.dim {
@@ -500,7 +572,7 @@ export default {}
 .section-title {
   font-size: 15px;
   font-weight: 700;
-  color: #1f2d3d;
+  color: #2c3a3f;
   margin: 0;
 }
 
@@ -510,10 +582,17 @@ export default {}
 }
 
 .status-select {
-  padding: 6px 10px;
-  border: 1px solid #e9edf2;
-  border-radius: 8px;
-  font-size: 12px;
+  appearance: none;
+  padding: 7px 32px 7px 12px;
+  border: 1px solid var(--paper-line);
+  border-radius: 4px 9px 5px 10px / 9px 5px 10px 4px;
+  background: rgba(255, 253, 247, 0.82)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23a58a5f' stroke-width='1.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")
+    no-repeat right 11px center;
+  box-shadow: inset 0 2px 4px rgba(90, 70, 40, 0.08);
+  font-family: var(--serif);
+  font-size: 13.5px;
+  color: var(--ink);
   outline: none;
 }
 
@@ -531,14 +610,21 @@ export default {}
 }
 
 .topic-card {
-  border: 1px solid #e9edf2;
-  border-radius: 12px;
+  border: 1px solid var(--paper-line);
+  border-radius: 4px 12px 5px 11px / 11px 5px 12px 4px;
   padding: 16px;
-  transition: box-shadow 0.2s;
+  background: rgba(255, 253, 247, 0.72);
+  box-shadow:
+    0 2px 0 #e9dfc9,
+    0 7px 12px -9px rgba(96, 78, 48, 0.24);
+  transition: box-shadow 0.2s, transform 0.2s;
 }
 
 .topic-card:hover {
-  box-shadow: 0 4px 12px rgba(16, 24, 40, 0.08);
+  transform: translateY(-2px);
+  box-shadow:
+    0 2px 0 #e9dfc9,
+    0 10px 18px -10px rgba(96, 78, 48, 0.32);
 }
 
 .topic-head {
@@ -552,7 +638,7 @@ export default {}
 .topic-name {
   font-size: 13px;
   font-weight: 600;
-  color: #1f2d3d;
+  color: #2c3a3f;
 }
 
 .topic-status {
@@ -582,7 +668,7 @@ export default {}
 
 .topic-link {
   font-size: 12px;
-  color: #3370ff;
+  color: #356a72;
   cursor: pointer;
 }
 </style>

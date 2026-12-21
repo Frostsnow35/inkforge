@@ -21,7 +21,7 @@ import org.springframework.stereotype.Component;
 /**
  * WriterAgentExecutor（任务 M1-8）：写手 Agent 执行器——
  * 继承模板方法骨架，覆盖 afterCall 暂存解析结果；编排层完成
- * 「生成 → 结构化解析校验 → 不合规自检重试一次 → 写稿件 + AI_GENERATE 版本（B-3）」。
+ * 「生成 → 结构化解析校验 → 标题、正文或篇幅不足时重试 → 写稿件 + AI_GENERATE 版本（B-3）」。
  *
  * <p>NOTICE:NO_STYLE（C-7 空态预埋）由流式端点在风格检索（M3）接入前恒定推送。
  */
@@ -63,7 +63,7 @@ public class WriterAgentExecutor extends AbstractAgentExecutor {
     }
 
     /**
-     * 写手编排：生成 → 解析校验 → 不合规自检重试一次 → 写稿件 + 版本。
+     * 写手编排：生成 → 解析校验 → 标题、正文或篇幅不足时重试 → 写稿件 + 版本。
      *
      * @throws BusinessException 两次生成均不合规（LLM_CALL_FAILED，稿件不写入）
      */
@@ -74,37 +74,36 @@ public class WriterAgentExecutor extends AbstractAgentExecutor {
         try {
             AgentResult first = executeRun(request);
             ArticleParser.ParsedArticle parsed = lastParse.get();
-            if (parsed != null && parsed.valid()) {
+            if (hasDraft(parsed) && WritingLength.sufficient(parsed.body())) {
                 return finish(first, parsed, request.manuscriptId());
             }
 
-            // 自检重试一次（业务级，区别于容错层的网络重试）
-            String reason = parsed == null ? "输出缺少规定格式" : String.join("；", parsed.violations());
-            log.warn("写手产出不合规，触发自检重试：{}", reason);
             String retryInstruction = request.instruction()
-                    + "\n\n【自检反馈】你上次的输出存在以下问题：" + reason
-                    + "。请严格按输出格式重新生成，并在输出前逐条自检硬约束。";
+                    + "\n\n请补全标题和正文，并保留原意继续展开。" + WritingLength.GUIDANCE;
             AgentResult second = executeRun(new AgentRunRequest(
                     request.taskType(), retryInstruction, request.manuscriptId()));
             ArticleParser.ParsedArticle retried = lastParse.get();
-            if (retried == null) {
-                throw new BusinessException(ErrorCode.LLM_CALL_FAILED,
-                        "重试输出缺少规定格式（无【标题】/【标签】结构）");
+            if (!hasDraft(retried)) {
+                throw new BusinessException(ErrorCode.LLM_CALL_FAILED, "没有生成完整的标题和正文，请重新试写");
             }
-            // 兜底（2026-12-18 实测 glm-4-flash 偶发漏 emoji）：重试后仍不合规也落稿，
-            // violations 随结果返回由人工兜底——审稿责任链会再次把关，不丢弃有价值的产出
+            WritingLength.require(retried.body());
             return finish(second, retried, request.manuscriptId());
         } finally {
             lastParse.remove();
         }
     }
 
+    static boolean hasDraft(ArticleParser.ParsedArticle parsed) {
+        return parsed != null && parsed.title() != null && !parsed.title().isBlank() && !parsed.body().isBlank();
+    }
+
     /** 流式生成完成后的落稿入口（任务 M1-14）：前端聚合文本 → 解析 → 写稿件+版本，不重复调用 LLM */
     public WriterResult applyContent(Long manuscriptId, String content) {
         ArticleParser.ParsedArticle parsed = ArticleParser.parse(content, properties.getReview());
-        if ((parsed.title() == null || parsed.title().isBlank()) && parsed.body().isBlank()) {
+        if (parsed.body().isBlank()) {
             throw new BusinessException(ErrorCode.PARAM_INVALID, "生成内容为空，无法写入");
         }
+        WritingLength.require(parsed.body());
         Manuscript manuscript = manuscriptRepository.findByIdAndDeletedAtIsNull(manuscriptId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MANUSCRIPT_NOT_FOUND,
                         "id=" + manuscriptId));
@@ -128,14 +127,12 @@ public class WriterAgentExecutor extends AbstractAgentExecutor {
             return;
         }
         lastParse.set(ArticleParser.parse(execution.value(), properties.getReview()));
-        if (lastParse.get() != null && !lastParse.get().valid()) {
-            log.warn("写手产出校验不通过：{}", lastParse.get().violations());
-        }
     }
 
     /** B-3：产出写入稿件 + 追加不可变版本（source=AI_GENERATE） */
     private WriterResult finish(AgentResult agentResult, ArticleParser.ParsedArticle parsed,
                                 Long manuscriptId) {
+        WritingLength.require(parsed.body());
         Manuscript manuscript = manuscriptRepository.findByIdAndDeletedAtIsNull(manuscriptId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MANUSCRIPT_NOT_FOUND,
                         "id=" + manuscriptId));

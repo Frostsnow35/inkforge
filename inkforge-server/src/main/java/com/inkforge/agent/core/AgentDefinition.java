@@ -21,6 +21,10 @@ public interface AgentDefinition {
         return null;
     }
 
+    default String systemPromptFor(String instruction) {
+        return systemPrompt();
+    }
+
     /** 可用工具清单（任务 M2-2：工具即 Bean，声明即挂载；默认无工具） */
     default java.util.List<Object> tools() {
         return java.util.List.of();

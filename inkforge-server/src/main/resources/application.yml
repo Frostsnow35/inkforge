@@ -43,34 +43,11 @@ springdoc:
 # Provider 配置、模型分级、预算等运行时配置以数据库为准，UI 修改即时生效）
 # ============================================================
 inkforge:
-  llm:
-    # 首启种子，实际以 t_llm_provider_config 为准；API Key 一律不进 yml（NFR-7）
-    active-provider-seed: DEEPSEEK
-    providers:
-      - type: DEEPSEEK
-        base-url: https://api.deepseek.com
-        models: [deepseek-chat, deepseek-reasoner]
-      - type: ZHIPU
-        base-url: https://open.bigmodel.cn/api/paas
-        models: [glm-4-plus, glm-4-flash, embedding-3]
-      - type: DASHSCOPE
-        base-url: https://dashscope.aliyuncs.com/compatible-mode
-        models: [qwen-plus, qwen-turbo]
-
-  # F-4 模型分级种子（落库后以库为准；与 M0-3 V1 种子一致）
-  model-seeds:
-    WRITER:   { provider: DEEPSEEK, model: deepseek-chat }
-    EDITOR:   { provider: ZHIPU,    model: glm-4-flash }
-    PLANNER:  { provider: DEEPSEEK, model: deepseek-chat }
-    RETRO:    { provider: DEEPSEEK, model: deepseek-chat }
-    REVISE:   { provider: DEEPSEEK, model: deepseek-chat }
-    EMBEDDING: { provider: ZHIPU,   model: embedding-3 }
-
   # 审稿阈值【拍板#3】全部可调；界面只读展示，修改后重启生效（设计 9.3）
   review:
     emoji-per-100-chars: { min: 1, max: 3 }
-    title-max-length: 20
-    body-max-length: 1000
+    title-max-length: 24
+    body-max-length: 1500
     tag-count: { min: 3, max: 8 }
     tag-content-overlap-min: 1
     title-hook-score-min: 60

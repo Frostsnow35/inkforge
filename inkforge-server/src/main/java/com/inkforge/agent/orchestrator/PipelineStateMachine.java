@@ -15,14 +15,16 @@ public final class PipelineStateMachine {
 
     /** run 级合法转移 */
     private static final Map<String, Set<String>> RUN_TRANSITIONS = Map.of(
-            "RUNNING", Set.of("DONE", "INTERRUPTED", "FAILED"),
-            "INTERRUPTED", Set.of("RUNNING"), // resume：INTERRUPTED → RUNNING 继续
-            "FAILED", Set.of("RUNNING"));     // 失败重跑
+            "RUNNING", Set.of("DONE", "INTERRUPTED", "FAILED", "TERMINATED"),
+            "INTERRUPTED", Set.of("RUNNING", "TERMINATED"), // resume / retry / 终止
+            "DONE", Set.of("RUNNING"),                      // 重跑最后一步
+            "FAILED", Set.of("RUNNING", "TERMINATED"));     // 重试 / 终止
 
     /** step 级合法转移 */
     private static final Map<String, Set<String>> STEP_TRANSITIONS = Map.of(
             "PENDING", Set.of("RUNNING", "SKIPPED"),
             "RUNNING", Set.of("DONE", "FAILED", "INTERRUPTED"),
+            "DONE", Set.of("PENDING"),                // 重跑该步
             "INTERRUPTED", Set.of("PENDING", "RUNNING"), // 恢复：未 DONE 步骤重跑
             "FAILED", Set.of("RUNNING"));
 

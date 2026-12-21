@@ -3,7 +3,6 @@ package com.inkforge.config;
 import jakarta.annotation.PostConstruct;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import lombok.Data;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -23,10 +22,6 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "inkforge")
 @Data
 public class InkForgeProperties {
-
-    /** 必须存在的模型分级任务类型（F-4，六种） */
-    private static final Set<String> REQUIRED_TASK_TYPES =
-            Set.of("WRITER", "EDITOR", "PLANNER", "RETRO", "REVISE", "EMBEDDING");
 
     private Llm llm = new Llm();
     private Map<String, ModelSeed> modelSeeds = Map.of();
@@ -65,11 +60,6 @@ public class InkForgeProperties {
         if (budget.monthlyLimitYuan <= 0) {
             problems.add("inkforge.budget.monthly-limit-yuan 必须大于 0");
         }
-        if (!modelSeeds.keySet().containsAll(REQUIRED_TASK_TYPES)) {
-            problems.add("inkforge.model-seeds 缺少任务类型："
-                    + Set.copyOf(REQUIRED_TASK_TYPES.stream()
-                            .filter(t -> !modelSeeds.containsKey(t)).toList()));
-        }
         if (agent.maxConcurrent <= 0) {
             problems.add("inkforge.agent.max-concurrent 必须大于 0");
         }
@@ -102,7 +92,7 @@ public class InkForgeProperties {
 
     @Data
     public static class Llm {
-        private String activeProviderSeed = "DEEPSEEK";
+        private String activeProviderSeed;
         private List<ProviderMeta> providers = List.of();
     }
 

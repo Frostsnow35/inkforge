@@ -35,7 +35,7 @@ import reactor.core.publisher.Mono;
  * EditorAgentExecutor（任务 M1-11）：调度审稿责任链——
  * 创建 EDITOR run → 全量执行 ReviewRuleChain（确定性 + LLM 规则）→
  * REVIEW_ITEM 逐条推送（流式通道）→ 聚合报告落 artifact(REVIEW_REPORT) →
- * B-6 流转：存在 FAIL → TO_REVISE；无 FAIL（WARN 不阻断）→ FINAL_REVIEW。
+ * 建议仅供参考，稿件交由作者决定。
  * 审稿耗时与 60s 基线（NFR-4）比对记录。
  */
 @Slf4j
@@ -72,14 +72,18 @@ public class EditorAgentExecutor {
 
     /** 同步审稿（测试与内部调用；超出基线告警不阻断） */
     public AgentResult reviewManuscript(Long manuscriptId) {
-        return runReview(manuscriptId, null).result();
+        return reviewManuscript(manuscriptId, "");
+    }
+
+    public AgentResult reviewManuscript(Long manuscriptId, String brief) {
+        return runReview(manuscriptId, null, brief).result();
     }
 
     /** 流式审稿：REVIEW_ITEM 逐条推送（每条规则完成即达订阅端），终态 DONE 帧 */
     public Flux<AgentStreamEvent> reviewManuscriptStreaming(Long manuscriptId) {
         return Flux.create(sink -> {
             try {
-                runReview(manuscriptId, sink::next);
+                runReview(manuscriptId, sink::next, "");
             } catch (Exception e) {
                 sink.next(AgentStreamEvent.error("20001",
                         e.getMessage() == null ? "审稿失败" : e.getMessage(), true));
@@ -90,13 +94,13 @@ public class EditorAgentExecutor {
 
     /** 同步包装（供非阻塞场景取 Mono） */
     public Mono<AgentResult> reviewManuscriptMono(Long manuscriptId) {
-        return Mono.fromSupplier(() -> runReview(manuscriptId, null).result());
+        return Mono.fromSupplier(() -> reviewManuscript(manuscriptId, ""));
     }
 
     /**
      * 审稿核心编排：forward 非空时逐事件回调（STAGE/REVIEW_ITEM/DONE）。
      */
-    private ReviewOutcome runReview(Long manuscriptId, Consumer<AgentStreamEvent> forward) {
+    private ReviewOutcome runReview(Long manuscriptId, Consumer<AgentStreamEvent> forward, String brief) {
         Manuscript manuscript = manuscriptRepository.findByIdAndDeletedAtIsNull(manuscriptId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.MANUSCRIPT_NOT_FOUND,
                         "id=" + manuscriptId));
@@ -115,7 +119,7 @@ public class EditorAgentExecutor {
 
             ReviewContext ctx = new ReviewContext(manuscript.getTitle(),
                     manuscript.getContent(), manuscript.getTags(),
-                    properties.getReview(),
+                    properties.getReview(), brief,
                     result -> forward(forward, AgentStreamEvent.reviewItem(
                             result.ruleId(), result.conclusion(), result.problem(),
                             result.location(), result.suggestion())));
@@ -123,16 +127,13 @@ public class EditorAgentExecutor {
             reviewRuleChain.execute(ctx);
             long durationMs = Duration.between(start, Instant.now()).toMillis();
 
-            String verdict = ctx.hasFail() ? "TO_REVISE" : "FINAL_REVIEW";
+            String verdict = "FINAL_REVIEW";
             String reportJson = reportJson(ctx, verdict, durationMs);
             artifactRepository.save(AgentArtifact.of(run.getId(),
                     AgentArtifact.TYPE_REVIEW_REPORT, reportJson));
 
-            // B-6 流转：FAIL → TO_REVISE；无 FAIL（WARN 不阻断）→ FINAL_REVIEW
-            manuscriptService.transition(manuscriptId,
-                    ManuscriptStatus.valueOf(verdict), TransitionTrigger.AGENT,
-                    "审稿完成：" + countConclusion(ctx, "FAIL") + " FAIL / "
-                            + countConclusion(ctx, "WARN") + " WARN");
+            manuscriptService.transition(manuscriptId, ManuscriptStatus.FINAL_REVIEW,
+                    TransitionTrigger.AGENT, "阅读建议已整理，交由作者决定");
 
             run.finish(AgentRun.STATUS_DONE, null);
             runRepository.save(run);
@@ -173,11 +174,6 @@ public class EditorAgentExecutor {
         if (forward != null) {
             forward.accept(event);
         }
-    }
-
-    private long countConclusion(ReviewContext ctx, String conclusion) {
-        return ctx.getResults().stream()
-                .filter(r -> conclusion.equals(r.conclusion())).count();
     }
 
     private String reportJson(ReviewContext ctx, String verdict, long durationMs) {
