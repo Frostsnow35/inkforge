@@ -1,0 +1,22 @@
+# Render 部署蓝图：墨坊 InkForge（Docker 单容器 + 外部 MySQL）
+# 在 Render 控制台选择 “New +” → “Blueprint”，连接本仓库即可按此文件创建服务。
+# 数据库用免费的 TiDB Cloud Serverless（MySQL 兼容），连接信息在控制台填入以下环境变量。
+services:
+  - type: web
+    name: inkforge
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: INKFORGE_MASTER_KEY
+        sync: false
